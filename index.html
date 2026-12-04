@@ -780,6 +780,8 @@
     var gasWebAppUrl = 'https://script.google.com/macros/s/AKfycbxPAs5sKql6mg0S99z4O3IyUgAa5tcrs-ELZacckeyA0fZfeJWzh1oVrAtjTxpsrGuI/exec';
     var STORAGE_KEY = 'nasmoco_purwokerto_4role_real_v8';
     var AUTH_KEY = 'nasmoco_purwokerto_user_session_v1';
+    var PENDING_QUEUE_KEY = 'nasmoco_purwokerto_offline_queue_v1';
+    var autoSyncTimer = null;
 
     var SA_LIST = [
       { code: 'AAN', name: 'AAN TOFIQOH' }, { code: 'ABR', name: 'ABRORI' },
@@ -1298,7 +1300,7 @@
       if (!find) { showToast('Mohon isi Temuan Teknis terlebih dahulu!', 'warn'); return; }
 
       v.cr7Items.push({
-        id: 'CR7-' + Math.floor(1000 + Math.random() * 9000),
+        id: 'CR7-' + Date.now().toString(36).toUpperCase() + '-' + Math.floor(100 + Math.random() * 900),
         finding: find, component: comp, priority: prio, needsPart: needsPart,
         partmanStatus: needsPart ? 'PENDING' : 'NOT_NEEDED',
         partNumber: '', availability: needsPart ? 'Menunggu Cek Partman' : 'Jasa Bengkel', partmanNote: '',
@@ -1309,7 +1311,7 @@
       document.getElementById('newCr7Finding').value = '';
       document.getElementById('newCr7Component').value = '';
       clearPendingCr7Photo();
-      saveState(); renderAll(); syncAllToSpreadsheet(true);
+      saveState(); renderAll(); sendCloudPayload({ action: 'partman_update', vehId: vehId, cr7Id: cr7Id, partNumber: partNo, costPart: price, availability: stock, partmanNote: note }, true);
       showToast(needsPart ? 'Temuan CR7 tersimpan & dikirim ke Partman!' : 'Temuan CR7 tersimpan untuk SA!', 'success');
     }
 
@@ -1328,8 +1330,11 @@
     }
 
     function createNewVehicleReport() {
-      var code = String(1171261 + vehiclesData.length);
-      var newId = 'PKB-' + code;
+      var dTag = new Date().toISOString().slice(2, 10).replace(/-/g, '');
+      var uTag = (currentUser && currentUser.code) ? currentUser.code.replace(/[^A-Z0-9]/gi, '').slice(0, 4) : 'USR';
+      var rand4 = String(Math.floor(1000 + Math.random() * 9000));
+      var code = dTag + '-' + rand4;
+      var newId = 'PKB-' + dTag + '-' + uTag + '-' + rand4;
       var defaultTech = (currentUser && currentUser.role === 'TECH' && TECH_LIST.some(function(t){ return t.code === currentUser.code; })) ? currentUser.label : 'ADR - ANDRI SETYAWAN';
       var defaultQi = (currentUser && currentUser.role === 'TECH' && FOREMAN_LIST.some(function(f){ return f.code === currentUser.code; })) ? currentUser.label : 'JHD - JAHIDIN';
       var today = new Date().toISOString().slice(0, 10);
@@ -1460,7 +1465,7 @@
       var jasa = parseInt(document.getElementById('saJasa-' + cr7Id).value, 10) || 0;
       var sublet = parseInt(document.getElementById('saSublet-' + cr7Id).value, 10) || 0;
       for (var i = 0; i < v.cr7Items.length; i++) if (v.cr7Items[i].id === cr7Id) { v.cr7Items[i].costJasa = jasa; v.cr7Items[i].costSublet = sublet; break; }
-      saveState(); renderSaReportOnly(); renderMraView(); renderDashboardView();
+      saveState(); renderSaReportOnly(); renderMraView(); renderDashboardView(); sendCloudPayload({ action: 'sa_pricing_update', vehId: v.id, cr7Id: cr7Id, costJasa: jasa, costSublet: sublet }, true);
     }
 
     function renderSaView() {
@@ -1670,8 +1675,12 @@
           break;
         }
       }
-      saveState(); renderAll(); syncAllToSpreadsheet(true);
-      showToast('Status MRA & Funneling diperbarui!', 'success');
+      var mraPayload = { action: 'mra_update', vehId: vehId, cr7Id: cr7Id };
+      if (field === 'status') mraPayload.mraStatus = value;
+      else if (field === 'date') mraPayload.mraBookingDate = value;
+      else if (field === 'note') mraPayload.mraNote = value;
+      saveState(); renderAll(); sendCloudPayload(mraPayload, true);
+      showToast('Status MRA & Funneling tersinkron!', 'success');
     }
 
     // =========================================================================
@@ -1683,10 +1692,10 @@
       reader.onload = function(evt) {
         var img = new Image();
         img.onload = function() {
-          var canvas = document.createElement('canvas'); var maxW = 720, w = img.width, h = img.height;
+          var canvas = document.createElement('canvas'); var maxW = 480, w = img.width, h = img.height;
           if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
           canvas.width = w; canvas.height = h; canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-          pendingCr7PhotoDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+          pendingCr7PhotoDataUrl = canvas.toDataURL('image/jpeg', 0.58);
           document.getElementById('newCr7PhotoPreview').src = pendingCr7PhotoDataUrl;
           document.getElementById('newCr7PhotoPreviewWrap').classList.remove('hidden');
           showToast('Foto bukti CR7 dikompresi!', 'success');
@@ -1819,30 +1828,118 @@
       } catch (e) {}
     }
 
-    async function syncAllToSpreadsheet(silent) {
-      saveState();
+    function getOfflineQueue() {
       try {
-        await fetch(gasWebAppUrl, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'sync', vehicles: vehiclesData }) });
-        if (!silent) showToast('Data tersimpan ke Google Spreadsheet!', 'success');
-      } catch (e) { if (!silent) showToast('Tersimpan di perangkat (offline).', 'warn'); }
+        var raw = localStorage.getItem(PENDING_QUEUE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (e) { return []; }
     }
 
-    async function pullFromSpreadsheet(silent) {
+    function saveOfflineQueue(q) {
+      try { localStorage.setItem(PENDING_QUEUE_KEY, JSON.stringify(q)); } catch (e) {}
+    }
+
+    async function sendCloudPayload(payload, silent) {
       var badge = document.getElementById('sheetSyncBadge');
-      if (badge) badge.textContent = '⏳ Memuat Sheet...';
       try {
+        await fetch(gasWebAppUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        if (badge) badge.textContent = '✓ Live Sheet (' + vehiclesData.length + ' PKB)';
+        if (!silent) showToast('Tersimpan aman ke Cloud Spreadsheet!', 'success');
+        return true;
+      } catch (e) {
+        var q = getOfflineQueue();
+        q.push(payload);
+        saveOfflineQueue(q);
+        if (badge) badge.textContent = '⏳ Antre Sync (' + q.length + ')';
+        if (!silent) showToast('Sinyal lemah — masuk antrean auto-sync (' + q.length + ').', 'warn');
+        return false;
+      }
+    }
+
+    async function flushOfflineQueue() {
+      var q = getOfflineQueue();
+      if (!q.length) return;
+      var remaining = [];
+      for (var i = 0; i < q.length; i++) {
+        try {
+          await fetch(gasWebAppUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(q[i])
+          });
+        } catch (e) {
+          remaining.push(q[i]);
+        }
+      }
+      saveOfflineQueue(remaining);
+    }
+
+    // Always upserts ONLY the active vehicle (zero overwrite of other technicians' PKBs!)
+    async function syncAllToSpreadsheet(silent) {
+      saveState();
+      await flushOfflineQueue();
+      var v = getActiveVehicle();
+      if (!v) {
+        if (!silent) showToast('Tidak ada PKB aktif untuk disimpan.', 'info');
+        return;
+      }
+      await sendCloudPayload({
+        action: 'upsert_vehicle',
+        preserveRoleFields: (currentUser && currentUser.role === 'TECH'),
+        vehicle: v
+      }, silent);
+    }
+
+    function isUserActivelyTyping() {
+      var el = document.activeElement;
+      if (!el) return false;
+      var tag = (el.tagName || '').toUpperCase();
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    }
+
+    async function pullFromSpreadsheet(silent, isAutoPoll) {
+      if (isAutoPoll && isUserActivelyTyping()) return; // Typing guard: never interrupt active typing
+      var badge = document.getElementById('sheetSyncBadge');
+      if (!isAutoPoll && badge) badge.textContent = '⏳ Memuat Sheet...';
+      try {
+        await flushOfflineQueue();
         var res = await fetch(gasWebAppUrl + '?action=read&t=' + Date.now());
         var json = await res.json();
         if (json && Array.isArray(json.vehicles)) {
+          var prevJson = JSON.stringify(vehiclesData);
+          var nextJson = JSON.stringify(json.vehicles);
           vehiclesData = json.vehicles;
-          saveState(); renderAll();
-          if (badge) badge.textContent = '✓ Live Sheet (' + vehiclesData.length + ' PKB)';
-          if (!silent) showToast('Memuat ' + vehiclesData.length + ' PKB real dari Spreadsheet!', 'success');
-        } else if (badge) badge.textContent = '✓ Live Sheet (0 PKB)';
+          saveState();
+          if (prevJson !== nextJson || !isAutoPoll) {
+            renderAll();
+          }
+          var qLen = getOfflineQueue().length;
+          if (badge) {
+            badge.textContent = qLen > 0 ? ('⏳ Antre Sync (' + qLen + ')') : ('✓ Live Sheet (' + vehiclesData.length + ' PKB)');
+          }
+          if (!silent) showToast('Memuat ' + vehiclesData.length + ' PKB terbaru dari Spreadsheet!', 'success');
+        } else if (badge) {
+          badge.textContent = '✓ Live Sheet (0 PKB)';
+        }
       } catch (e) {
-        if (badge) badge.textContent = '⚠ Offline / Cek GAS';
+        if (badge && !isAutoPoll) badge.textContent = '⚠ Offline / Cek GAS';
         if (!silent) showToast('Gagal terhubung ke Spreadsheet.', 'warn');
       }
+    }
+
+    function startAutoSyncPolling() {
+      if (autoSyncTimer) clearInterval(autoSyncTimer);
+      autoSyncTimer = setInterval(function() {
+        if (currentUser && document.visibilityState === 'visible') {
+          pullFromSpreadsheet(true, true);
+        }
+      }, 20000); // Auto-refresh every 20 seconds across all open devices
     }
 
     function renderUnitSelector() {
@@ -1868,7 +1965,8 @@
       populateStaffDropdowns();
       onLoginRoleChange();
       applyRolePermissions();
-      pullFromSpreadsheet(true);
+      pullFromSpreadsheet(true, false);
+      startAutoSyncPolling();
     };
   </script>
 </body>
