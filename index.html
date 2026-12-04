@@ -274,6 +274,20 @@
           <span id="dashScopeNote" class="text-[11px] font-bold px-3 py-1 rounded-xl bg-blue-50 text-blue-900 border border-blue-200 shrink-0">Data Cabang Live</span>
         </div>
 
+        <!-- Filter Range Tanggal Dashboard (Default Bulan Berjalan) -->
+        <div class="bg-blue-50/50 p-3 rounded-xl border border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="font-bold text-blue-950">Periode Tanggal:</span>
+            <input type="date" id="dashDateStart" onchange="renderDashboardView()" aria-label="Tanggal Mulai Dashboard" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white">
+            <span class="text-slate-500 font-semibold">s/d</span>
+            <input type="date" id="dashDateEnd" onchange="renderDashboardView()" aria-label="Tanggal Akhir Dashboard" class="rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white">
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="resetDashDateToCurrentMonth()" class="px-3 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-[11px] font-bold shadow-sm">Bulan Ini</button>
+            <button type="button" onclick="clearDashDateFilter()" class="px-3 py-1.5 rounded-xl border border-blue-200 bg-white hover:bg-blue-50 text-blue-800 text-[11px] font-bold">Semua Tanggal</button>
+          </div>
+        </div>
+
         <!-- 4-Stage Visual Funneling Cards -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
           <div class="p-4 rounded-2xl bg-blue-50 border border-blue-200 space-y-1">
@@ -393,9 +407,6 @@
           <p class="text-xs text-slate-500">Pilih Kode SA tujuan agar PKB langsung masuk ke akun Service Advisor yang bersangkutan.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="createNewVehicleReport()" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold">
-            + Buat PKB Baru
-          </button>
           <button type="button" onclick="finishTechInspection()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
             ✓ Selesai Inspeksi & Kirim Data
           </button>
@@ -428,12 +439,17 @@
                 <input type="text" id="editPhone" oninput="saveQuickEdits()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-slate-900">
               </div>
               <div>
-                <label for="editModel" class="block font-semibold text-slate-600 mb-1">Model Mobil</label>
-                <input type="text" id="editModel" oninput="saveQuickEdits()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-slate-900">
+                <label for="editModel" class="block font-semibold text-slate-600 mb-1">Model Mobil (Toyota Indonesia)</label>
+                <select id="editModel" onchange="saveQuickEdits()" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 font-semibold text-slate-900 bg-white"></select>
               </div>
               <div>
                 <label for="editStage" class="block font-semibold text-slate-600 mb-1">Jenis Servis</label>
-                <input type="text" id="editStage" oninput="saveQuickEdits()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-slate-900">
+                <select id="editStage" onchange="saveQuickEdits()" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 font-semibold text-slate-900 bg-white">
+                  <option value="Servis Berkala">Servis Berkala</option>
+                  <option value="Perbaikan Umum">Perbaikan Umum</option>
+                  <option value="Ganti Oli">Ganti Oli</option>
+                  <option value="Diagnosa">Diagnosa</option>
+                </select>
               </div>
               <div>
                 <label for="editTech" class="block font-semibold text-slate-600 mb-1">Kode Teknisi</label>
@@ -450,7 +466,7 @@
             </div>
           </div>
 
-          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-blue-100 shadow-sm space-y-3 text-xs">
+          <div id="techHealthCheckCard" class="bg-white rounded-2xl p-4 sm:p-5 border border-blue-100 shadow-sm space-y-3 text-xs">
             <h3 class="font-extrabold text-sm text-blue-950 border-b border-blue-50 pb-2">B. Hasil Ukur Health Check (9 Titik)</h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div><label for="hcBrakeFront" class="block font-semibold text-slate-600 mb-1">Kampas Rem Depan (mm)</label><input type="number" step="0.5" id="hcBrakeFront" oninput="saveQuickEdits()" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold text-slate-900"></div>
@@ -467,7 +483,7 @@
           </div>
 
           <div class="bg-white rounded-2xl p-4 sm:p-5 border border-blue-100 shadow-sm space-y-3 text-xs">
-            <h3 class="font-extrabold text-sm text-blue-950 border-b border-blue-50 pb-2">C. Final Inspection Foreman (9 Item)</h3>
+            <h3 id="techFinalInspHeading" class="font-extrabold text-sm text-blue-950 border-b border-blue-50 pb-2">C. Final Inspection Foreman (9 Item)</h3>
             <div id="finalInspectionEditorGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
           </div>
         </div>
@@ -475,7 +491,7 @@
         <div class="space-y-5">
           <div class="bg-white rounded-2xl p-4 sm:p-5 border border-blue-100 shadow-sm space-y-3.5 text-xs">
             <div class="border-b border-blue-50 pb-2">
-              <h3 class="font-extrabold text-sm text-blue-950">D. Input Temuan CR7, Tanggal Urgensi & Foto Bukti</h3>
+              <h3 id="techCr7Heading" class="font-extrabold text-sm text-blue-950">D. Input Temuan CR7, Tanggal Urgensi & Foto Bukti</h3>
               <p class="text-[11px] text-slate-500">Centang "Butuh Cek Partman" agar permintaan estimasi harga & stok otomatis muncul di layar Partman.</p>
             </div>
             <div class="space-y-3 bg-blue-50/50 p-4 rounded-2xl border border-blue-100">
@@ -557,9 +573,9 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div class="flex flex-wrap items-center gap-2">
             <select id="partmanFilterStatus" onchange="renderPartmanView()" aria-label="Filter Status Partman" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 bg-white">
-              <option value="ALL">Semua Permintaan Part</option>
-              <option value="PENDING">Menunggu Feedback Partman</option>
+              <option value="PENDING" selected>Menunggu Feedback Partman</option>
               <option value="DONE">Sudah Diisi (Siap di SA)</option>
+              <option value="ALL">Semua Permintaan Part</option>
             </select>
             <input type="text" id="partmanSearchInput" oninput="renderPartmanView()" placeholder="Cari Nopol / VIN / Nama Part..." class="rounded-xl border border-slate-300 px-3.5 py-2 text-xs text-slate-900 bg-white sm:w-64">
           </div>
@@ -579,7 +595,10 @@
             <span id="saScopePill" class="inline-block px-2.5 py-1 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold uppercase leading-tight">Role Service Advisor</span>
             <h2 class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">E-Service Raport & CR7 (Paperless PDF & Share WA)</h2>
           </div>
-          <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+          <div class="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2">
+            <button type="button" onclick="openSaEditModal()" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold shadow-sm">
+              ✏️ Edit Data Unit & Pelanggan
+            </button>
             <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-sm">
               🖨️ Cetak / Paperless PDF
             </button>
@@ -618,7 +637,7 @@
 
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex-1 min-w-[220px]">
-            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Health Check & Final Inspection</h2>
+            <h2 id="repSheetTitle" class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Health Check & Final Inspection</h2>
             <div class="text-xs font-mono text-slate-500 mt-0.5 flex flex-wrap items-center gap-2">
               <span id="repPkbNo">PKB -</span><span>•</span><span id="repVinNo">-</span><span>•</span>
               <span id="repCustomerInline" class="font-sans font-semibold text-slate-700">-</span>
@@ -644,7 +663,7 @@
 
         <div id="repPredictiveGauges" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 avoid-break"></div>
 
-        <div class="space-y-2 avoid-break">
+        <div id="repHealthCheckSection" class="space-y-2 avoid-break">
           <h3 class="text-xs font-extrabold uppercase tracking-wider text-blue-900 border-b border-blue-100 pb-1">Health Check (9 Titik Standar Toyota)</h3>
           <div id="repHealthCheckGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2"></div>
         </div>
@@ -773,6 +792,111 @@
 
   </main>
 
+
+  <!-- MODAL KONFIRMASI UNIT BALIK (NO WO/PKB & NOMINAL INVOICE AKTUAL) -->
+  <div id="comebackModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm no-print">
+    <div class="modal-anim bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-emerald-200 space-y-4">
+      <div class="flex items-center justify-between border-b border-emerald-50 pb-3">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold uppercase">Verifikasi Unit Balik Bengkel</span>
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">Input No. WO / PKB & Invoice Aktual</h3>
+        </div>
+        <button type="button" onclick="cancelComebackModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs min-h-0">✕</button>
+      </div>
+      <div id="cbUnitSummary" class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-950 font-semibold"></div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label for="cbWoPkbInput" class="block font-bold text-slate-700 mb-1">No. WO / PKB Kunjungan Balik <span class="text-rose-600">*</span></label>
+          <input type="text" id="cbWoPkbInput" placeholder="Contoh: PKB-261215-0412 / WO-00123" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono font-bold text-slate-900 uppercase">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cbDateInput" class="block font-bold text-slate-700 mb-1">Tanggal Masuk Aktual</label>
+            <input type="date" id="cbDateInput" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-slate-900 bg-white">
+          </div>
+          <div>
+            <label for="cbInvoiceInput" class="block font-bold text-slate-700 mb-1">Nominal Invoice Aktual (Rp) <span class="text-rose-600">*</span></label>
+            <input type="number" min="0" step="1000" id="cbInvoiceInput" placeholder="0" class="w-full rounded-xl border border-emerald-400 px-3 py-2 font-extrabold text-emerald-800 bg-emerald-50/30">
+          </div>
+        </div>
+        <p class="text-[11px] text-slate-500 leading-relaxed">Nominal invoice aktual ini akan tercatat sebagai <strong>Actual Realisasi Revenue</strong> pada Dashboard Funneling dan Rekap Excel MRA.</p>
+        <div>
+          <label for="cbNoteInput" class="block font-semibold text-slate-600 mb-1">Catatan Pekerjaan / Kasir (Opsional)</label>
+          <input type="text" id="cbNoteInput" placeholder="Misal: Sudah selesai perbaikan & billing kasir" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-slate-900">
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="cancelComebackModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-bold">Batal</button>
+        <button type="button" onclick="confirmComebackModal()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">✓ Simpan Unit Balik</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDIT DATA KENDARAAN & PELANGGAN (ROLE SA / KABENG) -->
+  <div id="saEditModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm no-print">
+    <div class="modal-anim bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-blue-100 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-blue-50 pb-3">
+        <div>
+          <span class="inline-block px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold uppercase">Koreksi Data SA</span>
+          <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">Edit Data Kendaraan & Pelanggan</h3>
+        </div>
+        <button type="button" onclick="closeSaEditModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs min-h-0">✕</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <div>
+          <label for="saEditPlate" class="block font-semibold text-slate-600 mb-1">No. Polisi</label>
+          <input type="text" id="saEditPlate" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold text-slate-900 uppercase">
+        </div>
+        <div>
+          <label for="saEditPkbCode" class="block font-semibold text-slate-600 mb-1">No. PKB</label>
+          <input type="text" id="saEditPkbCode" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-slate-900">
+        </div>
+        <div class="sm:col-span-2">
+          <label for="saEditVin" class="block font-semibold text-slate-600 mb-1">No. Rangka (VIN)</label>
+          <input type="text" id="saEditVin" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-slate-900 uppercase">
+        </div>
+        <div>
+          <label for="saEditCustomer" class="block font-semibold text-slate-600 mb-1">Nama Pelanggan</label>
+          <input type="text" id="saEditCustomer" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-slate-900">
+        </div>
+        <div>
+          <label for="saEditPhone" class="block font-semibold text-slate-600 mb-1">No. WhatsApp</label>
+          <input type="text" id="saEditPhone" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-slate-900">
+        </div>
+        <div>
+          <label for="saEditModel" class="block font-semibold text-slate-600 mb-1">Model Mobil</label>
+          <select id="saEditModel" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 font-semibold text-slate-900 bg-white"></select>
+        </div>
+        <div>
+          <label for="saEditStage" class="block font-semibold text-slate-600 mb-1">Jenis Servis</label>
+          <select id="saEditStage" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 font-semibold text-slate-900 bg-white">
+            <option value="Servis Berkala">Servis Berkala</option>
+            <option value="Perbaikan Umum">Perbaikan Umum</option>
+            <option value="Ganti Oli">Ganti Oli</option>
+            <option value="Diagnosa">Diagnosa</option>
+          </select>
+        </div>
+        <div>
+          <label for="saEditTech" class="block font-semibold text-slate-600 mb-1">Kode Teknisi</label>
+          <select id="saEditTech" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 font-semibold text-slate-900 bg-white"></select>
+        </div>
+        <div>
+          <label for="saEditQi" class="block font-semibold text-slate-600 mb-1">Kode Foreman</label>
+          <select id="saEditQi" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 font-semibold text-slate-900 bg-white"></select>
+        </div>
+        <div class="sm:col-span-2">
+          <label for="saEditSa" class="block font-semibold text-slate-600 mb-1">Kode Service Advisor (SA)</label>
+          <select id="saEditSa" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 font-semibold text-slate-900 bg-white"></select>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeSaEditModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-bold">Batal</button>
+        <button type="button" onclick="saveSaVehicleEdits()" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-sm">✓ Simpan Perubahan</button>
+      </div>
+    </div>
+  </div>
+
+
   <script>
     // =========================================================================
     // CONFIGURATION, MASTER STAFF TABLES & RBAC SESSION
@@ -834,7 +958,36 @@
       return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
     }
     function formatRupiah(num) { return 'Rp ' + (Number(num) || 0).toLocaleString('id-ID'); }
+
+    var TOYOTA_MODELS_ID = [
+      'Toyota Avanza', 'Toyota Veloz', 'Toyota Calya', 'Toyota Agya',
+      'Toyota Rush', 'Toyota Raize', 'Toyota Kijang Innova Reborn',
+      'Toyota Kijang Innova Zenix', 'Toyota Kijang Innova Zenix Hybrid',
+      'Toyota Fortuner', 'Toyota Yaris', 'Toyota Yaris Cross',
+      'Toyota Yaris Cross Hybrid', 'Toyota Voxy', 'Toyota Alphard',
+      'Toyota Vellfire', 'Toyota Sienta', 'Toyota Vios', 'Toyota Camry',
+      'Toyota Corolla Altis', 'Toyota Corolla Cross', 'Toyota Hilux',
+      'Toyota Hilux Rangga', 'Toyota HiAce', 'Toyota Land Cruiser',
+      'Toyota bZ4X', 'Toyota GR Yaris / GR 86 / GR Corolla', 'Toyota Lainnya'
+    ];
+
+    function populateToyotaModelSelect(selId) {
+      var el = document.getElementById(selId);
+      if (!el) return;
+      el.innerHTML = TOYOTA_MODELS_ID.map(function(m) {
+        return '<option value="' + escapeHtml(m) + '">' + escapeHtml(m) + '</option>';
+      }).join('');
+    }
+
     function getCr7ItemTotalCost(cr) { return (Number(cr.costJasa) || 0) + (Number(cr.costPart) || 0) + (Number(cr.costSublet) || 0); }
+
+    function getItemActualRevenue(cr) {
+      if (!cr || cr.mraStatus !== 'Selesai / Unit Balik Bengkel') return 0;
+      if (cr.comebackInvoiceActual !== undefined && cr.comebackInvoiceActual !== null && cr.comebackInvoiceActual !== '') {
+        return Number(cr.comebackInvoiceActual) || 0;
+      }
+      return getCr7ItemTotalCost(cr);
+    }
 
     function showToast(msg, type) {
       var container = document.getElementById('toastContainer'); if (!container) return;
@@ -1012,6 +1165,10 @@
     }
 
     function selectVehicle(id) {
+      if (id === '__NEW__') {
+        createNewVehicleReport(false);
+        return;
+      }
       activeVehicleId = id;
       renderAll();
     }
@@ -1019,8 +1176,65 @@
     // =========================================================================
     // DASHBOARD FUNNELING CR7 (ALL ROLES — DETAIL BY SA & BY TEKNISI)
     // =========================================================================
+    function getCurrentMonthRange() {
+      var now = new Date();
+      var y = now.getFullYear();
+      var m = now.getMonth();
+      var firstDay = new Date(y, m, 1);
+      var lastDay = new Date(y, m + 1, 0);
+      function fmt(d) {
+        var mm = String(d.getMonth() + 1).padStart(2, '0');
+        var dd = String(d.getDate()).padStart(2, '0');
+        return d.getFullYear() + '-' + mm + '-' + dd;
+      }
+      return { start: fmt(firstDay), end: fmt(lastDay) };
+    }
+
+    function initDashDateDefault() {
+      var sEl = document.getElementById('dashDateStart');
+      var eEl = document.getElementById('dashDateEnd');
+      if (sEl && eEl && !sEl.dataset.initialized) {
+        var rng = getCurrentMonthRange();
+        sEl.value = rng.start;
+        eEl.value = rng.end;
+        sEl.dataset.initialized = '1';
+      }
+    }
+
+    function resetDashDateToCurrentMonth() {
+      var rng = getCurrentMonthRange();
+      var sEl = document.getElementById('dashDateStart');
+      var eEl = document.getElementById('dashDateEnd');
+      if (sEl) sEl.value = rng.start;
+      if (eEl) eEl.value = rng.end;
+      renderDashboardView();
+    }
+
+    function clearDashDateFilter() {
+      var sEl = document.getElementById('dashDateStart');
+      var eEl = document.getElementById('dashDateEnd');
+      if (sEl) sEl.value = '';
+      if (eEl) eEl.value = '';
+      renderDashboardView();
+    }
+
     function renderDashboardView() {
-      // Dashboard always shows full branch transparency across all vehiclesData
+      initDashDateDefault();
+      var startDate = (document.getElementById('dashDateStart') && document.getElementById('dashDateStart').value) || '';
+      var endDate = (document.getElementById('dashDateEnd') && document.getElementById('dashDateEnd').value) || '';
+
+      var filteredVehicles = [];
+      for (var fi = 0; fi < vehiclesData.length; fi++) {
+        var fv = vehiclesData[fi];
+        var vDate = String(fv.date || '').slice(0, 10);
+        if (!vDate && fv.pkbCode && /^\d{6}-/.test(fv.pkbCode)) {
+          vDate = '20' + fv.pkbCode.slice(0, 2) + '-' + fv.pkbCode.slice(2, 4) + '-' + fv.pkbCode.slice(4, 6);
+        }
+        if (startDate && vDate && vDate < startDate) continue;
+        if (endDate && vDate && vDate > endDate) continue;
+        filteredVehicles.push(fv);
+      }
+
       var totalUnitCr7 = 0, totalItems = 0, totalPotRev = 0;
       var followupUnits = 0, followupItems = 0;
       var bookingUnits = 0, bookingItems = 0;
@@ -1037,8 +1251,8 @@
         return map[k];
       }
 
-      for (var i = 0; i < vehiclesData.length; i++) {
-        var v = vehiclesData[i];
+      for (var i = 0; i < filteredVehicles.length; i++) {
+        var v = filteredVehicles[i];
         var items = v.cr7Items || [];
         if (items.length === 0) continue;
 
@@ -1066,7 +1280,7 @@
 
           if (isFollow) { uFollow = true; followupItems++; }
           if (isBook) { uBook = true; bookingItems++; }
-          if (isBack) { uBack = true; comebackRev += cost; saRec.actRev += cost; }
+          if (isBack) { uBack = true; var actRev = getItemActualRevenue(cr); comebackRev += actRev; saRec.actRev += actRev; }
         }
 
         if (uFollow) { followupUnits++; saRec.followup++; }
@@ -1089,7 +1303,8 @@
       document.getElementById('funComebackUnits').textContent = comebackUnits + ' Unit';
       document.getElementById('funComebackRev').textContent = 'Realisasi: ' + formatRupiah(comebackRev);
       document.getElementById('funPctComeback').textContent = pctBack + '%';
-      document.getElementById('dashScopeNote').textContent = 'Live Cabang: ' + vehiclesData.length + ' PKB (' + totalUnitCr7 + ' Unit CR7)';
+      var periodLabel = (startDate || endDate) ? ((startDate || '...') + ' s/d ' + (endDate || '...')) : 'Semua Tanggal';
+      document.getElementById('dashScopeNote').textContent = periodLabel + ' • ' + filteredVehicles.length + ' PKB (' + totalUnitCr7 + ' Unit CR7)';
 
       // Render Table By SA
       var saArr = Object.values(saMap).sort(function(a, b) { return b.comeback - a.comeback || b.units - a.units; });
@@ -1198,6 +1413,20 @@
       var opt = document.createElement('option'); opt.value = val; opt.textContent = val; el.appendChild(opt); el.value = val;
     }
 
+    function isServiceBerkala(stageStr) {
+      return String(stageStr || '').toLowerCase().indexOf('berkala') !== -1;
+    }
+
+    function syncTechHealthCheckVisibility(stageStr) {
+      var showHc = isServiceBerkala(stageStr);
+      var card = document.getElementById('techHealthCheckCard');
+      var fiH = document.getElementById('techFinalInspHeading');
+      var crH = document.getElementById('techCr7Heading');
+      if (card) card.classList.toggle('hidden', !showHc);
+      if (fiH) fiH.textContent = (showHc ? 'C.' : 'B.') + ' Final Inspection Foreman (9 Item)';
+      if (crH) crH.textContent = (showHc ? 'D.' : 'C.') + ' Input Temuan CR7, Tanggal Urgensi & Foto Bukti';
+    }
+
     function okBadgeHtml(status) {
       return status === 'OK'
         ? '<span class="px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 font-bold text-[10px]">OK</span>'
@@ -1206,15 +1435,19 @@
 
     function renderTechView() {
       populateStaffDropdowns();
+      populateToyotaModelSelect('editModel');
       var v = getActiveVehicle();
       if (!v) {
-        ['editPlate','editPkbCode','editVin','editCustomer','editPhone','editModel','editStage','hcBrakeFront','hcBrakeRear','hcRunOut','hcTorque','hcCcaRating','hcCcaMeasured'].forEach(function(id) {
+        ['editPlate','editPkbCode','editVin','editCustomer','editPhone','hcBrakeFront','hcBrakeRear','hcRunOut','hcTorque','hcCcaRating','hcCcaMeasured'].forEach(function(id) {
           var el = document.getElementById(id); if (el) el.value = '';
         });
-        document.getElementById('hcStatusTogglesGrid').innerHTML = '<div class="col-span-2 text-center py-4 text-slate-400">Klik "+ Buat PKB Baru" di kanan atas untuk mulai menginput unit.</div>';
-        document.getElementById('finalInspectionEditorGrid').innerHTML = '<div class="col-span-2 text-center py-4 text-slate-400">Belum ada PKB aktif.</div>';
+        setSelectValueSafe('editModel', 'Toyota Avanza');
+        setSelectValueSafe('editStage', 'Servis Berkala');
+        syncTechHealthCheckVisibility('Servis Berkala');
+        document.getElementById('hcStatusTogglesGrid').innerHTML = '<div class="col-span-2 text-center py-4 text-slate-500">Mulai isi No. Polisi / Identitas Unit di atas untuk memulai inspeksi.</div>';
+        document.getElementById('finalInspectionEditorGrid').innerHTML = '<div class="col-span-2 text-center py-4 text-slate-500">Mulai isi Identitas Unit di atas untuk mengaktifkan checklist.</div>';
         document.getElementById('editorCr7Count').textContent = '0';
-        document.getElementById('editorCr7List').innerHTML = '<div class="text-center py-4 text-slate-400 bg-slate-50 rounded-xl border border-slate-200">Belum ada PKB aktif.</div>';
+        document.getElementById('editorCr7List').innerHTML = '<div class="text-center py-4 text-slate-400 bg-slate-50 rounded-xl border border-slate-200">Belum ada temuan CR7.</div>';
         return;
       }
 
@@ -1224,8 +1457,9 @@
       document.getElementById('editVin').value = v.vin;
       document.getElementById('editCustomer').value = v.customer;
       document.getElementById('editPhone').value = v.phone;
-      document.getElementById('editModel').value = v.model;
-      document.getElementById('editStage').value = v.serviceStage;
+      setSelectValueSafe('editModel', v.model || 'Toyota Avanza');
+      setSelectValueSafe('editStage', v.serviceStage || 'Servis Berkala');
+      syncTechHealthCheckVisibility(v.serviceStage || 'Servis Berkala');
       setSelectValueSafe('editTech', v.tech);
       setSelectValueSafe('editQi', v.qi);
       setSelectValueSafe('editSa', v.sa);
@@ -1264,8 +1498,41 @@
       }).join('') || '<div class="text-center py-4 text-slate-400 bg-slate-50 rounded-xl border border-slate-200">Belum ada temuan CR7.</div>';
     }
 
+    function ensureActiveVehicleForTechEdit() {
+      var v = getActiveVehicle();
+      if (v) return v;
+      createNewVehicleReport(true);
+      v = getActiveVehicle();
+      if (v) {
+        var pkbEl = document.getElementById('editPkbCode');
+        if (pkbEl && !pkbEl.value) pkbEl.value = v.pkbCode;
+        var hc = v.healthCheck;
+        var toggleDefs = [
+          { key: 'brakeFluidStatus', label: 'Minyak Rem' }, { key: 'brakeFrontStatus', label: 'Kampas Rem Depan' },
+          { key: 'brakeRearStatus', label: 'Kampas Rem Belakang' }, { key: 'runOutStatus', label: 'Run Out Disc' },
+          { key: 'tireFrLh', label: 'Ban FR-LH' }, { key: 'tireFrRh', label: 'Ban FR-RH' },
+          { key: 'tireRrLh', label: 'Ban RR-LH' }, { key: 'tireRrRh', label: 'Ban RR-RH' },
+          { key: 'torqueStatus', label: 'Momen Baut Roda' }, { key: 'vbeltStatus', label: 'V-Belt' },
+          { key: 'radiatorStatus', label: 'Tutup Radiator' }, { key: 'batteryStatus', label: 'Battery / Aki' }
+        ];
+        var hcGrid = document.getElementById('hcStatusTogglesGrid');
+        if (hcGrid) {
+          hcGrid.innerHTML = toggleDefs.map(function(td) {
+            return '<button type="button" onclick="toggleHealthCheckKey(\'' + td.key + '\')" class="px-2.5 py-2 rounded-xl border border-slate-200 hover:bg-blue-50/60 flex items-center justify-between gap-2 text-left"><span class="font-medium text-slate-700 truncate">' + td.label + '</span>' + okBadgeHtml(hc[td.key] || 'OK') + '</button>';
+          }).join('');
+        }
+        var fiGrid = document.getElementById('finalInspectionEditorGrid');
+        if (fiGrid) {
+          fiGrid.innerHTML = v.finalInspection.map(function(fi) {
+            return '<button type="button" onclick="toggleFinalInspectionItem(\'' + fi.id + '\')" class="px-2.5 py-2 rounded-xl border border-slate-200 hover:bg-blue-50/60 flex items-center justify-between gap-2 text-left"><span class="font-medium text-slate-700 truncate">' + escapeHtml(fi.label) + '</span>' + okBadgeHtml(fi.status) + '</button>';
+          }).join('');
+        }
+      }
+      return v;
+    }
+
     function saveQuickEdits() {
-      var v = getActiveVehicle(); if (!v) return;
+      var v = ensureActiveVehicleForTechEdit(); if (!v) return;
       v.plate = document.getElementById('editPlate').value.trim() || v.plate;
       v.pkbCode = document.getElementById('editPkbCode').value.trim() || v.pkbCode;
       v.vin = document.getElementById('editVin').value.trim() || v.vin;
@@ -1273,6 +1540,7 @@
       v.phone = document.getElementById('editPhone').value.trim();
       v.model = document.getElementById('editModel').value.trim();
       v.serviceStage = document.getElementById('editStage').value.trim();
+      syncTechHealthCheckVisibility(v.serviceStage);
       v.tech = document.getElementById('editTech').value;
       v.qi = document.getElementById('editQi').value;
       v.sa = document.getElementById('editSa').value;
@@ -1310,7 +1578,7 @@
     }
 
     function addCr7FromTech() {
-      var v = getActiveVehicle(); if (!v) { showToast('Klik "+ Buat PKB Baru" terlebih dahulu!', 'warn'); return; }
+      var v = ensureActiveVehicleForTechEdit(); if (!v) return;
       var find = document.getElementById('newCr7Finding').value.trim();
       var comp = document.getElementById('newCr7Component').value.trim() || '-';
       var prio = document.getElementById('newCr7Priority').value;
@@ -1360,7 +1628,7 @@
       saveState(); renderAll(); syncAllToSpreadsheet(true);
     }
 
-    function createNewVehicleReport() {
+    function createNewVehicleReport(silentMode) {
       var dTag = new Date().toISOString().slice(2, 10).replace(/-/g, '');
       var uTag = (currentUser && currentUser.code) ? currentUser.code.replace(/[^A-Z0-9]/gi, '').slice(0, 4) : 'USR';
       var rand4 = String(Math.floor(1000 + Math.random() * 9000));
@@ -1373,7 +1641,7 @@
 
       vehiclesData.unshift({
         id: newId, pkbCode: code, vin: '', date: today, plate: 'R-', customer: '', phone: '08',
-        model: 'Toyota ', serviceStage: 'SBE — Servis Berkala ',
+        model: 'Toyota Avanza', serviceStage: 'Servis Berkala',
         sa: SA_LIST[0].code + ' - ' + SA_LIST[0].name, tech: defaultTech, qi: defaultQi,
         timeTech: nowStr, timeQi: 'Menunggu Foreman', timeSa: 'Menunggu SA',
         techDone: false, waSent: false,
@@ -1399,8 +1667,12 @@
       });
       activeVehicleId = newId;
       dirtyVehicleIds[newId] = true;
-      saveState(); renderAll(); syncAllToSpreadsheet(true);
-      showToast('PKB baru ' + newId + ' dibuat & tersinkron ke Spreadsheet!', 'success');
+      saveState();
+      if (!silentMode) {
+        renderAll();
+        syncAllToSpreadsheet(true);
+        showToast('Form unit baru ' + code + ' siap diisi!', 'success');
+      }
     }
 
     // =========================================================================
@@ -1434,13 +1706,26 @@
                 '<span class="px-2.5 py-0.5 rounded-full ' + (isDone ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-amber-100 text-amber-800 border-amber-300') + ' border font-bold text-[11px]">' + (isDone ? '✓ Selesai — Siap di SA' : '⏳ Menunggu Partman') + '</span>' +
               '</div>' +
               '<div class="flex flex-col sm:flex-row gap-3.5 items-start">' + thumb + '<div class="flex-1 space-y-1"><div class="text-xs text-slate-500">Urgensi: <strong class="text-blue-800">' + escapeHtml(cr.targetDate) + '</strong></div><div class="font-extrabold text-sm text-slate-900">' + escapeHtml(cr.finding) + ' → <span class="text-blue-700">' + escapeHtml(cr.component) + '</span></div></div></div>' +
-              '<div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100 items-end text-xs">' +
-                '<div><label class="block text-[10px] font-bold text-slate-600 mb-1">Nomor / Nama Part</label><input type="text" id="pmPartNo-' + cr.id + '" value="' + escapeHtml(cr.partNumber || '') + '" placeholder="Misal: 04465-0K360" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-slate-900 bg-white"></div>' +
-                '<div><label class="block text-[10px] font-bold text-slate-600 mb-1">Harga Part (Rp)</label><input type="number" min="0" step="5000" id="pmPrice-' + cr.id + '" value="' + (Number(cr.costPart) || 0) + '" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 font-bold text-blue-900 bg-white"></div>' +
-                '<div><label class="block text-[10px] font-bold text-slate-600 mb-1">Ketersediaan Stok</label><select id="pmStock-' + cr.id + '" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 font-semibold text-slate-900 bg-white"><option value="Available" ' + (cr.availability === 'Available' ? 'selected' : '') + '>Available (Ready)</option><option value="Indent (3-5 Hari)" ' + (cr.availability === 'Indent (3-5 Hari)' ? 'selected' : '') + '>Indent (3-5 Hari)</option><option value="Order Khusus" ' + (cr.availability === 'Order Khusus' ? 'selected' : '') + '>Order Khusus</option></select></div>' +
-                '<button type="button" onclick="savePartmanFeedback(\'' + v.id + '\', \'' + cr.id + '\')" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm">✓ Simpan & Kirim ke SA</button>' +
-              '</div>' +
-              '<div><input type="text" id="pmNote-' + cr.id + '" value="' + escapeHtml(cr.partmanNote || '') + '" placeholder="Catatan Partman untuk SA..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] text-slate-700"></div>' +
+              (function() {
+                var pQty = Number(cr.partQty) || 1;
+                var pUnit = (cr.partUnitPrice !== undefined && cr.partUnitPrice !== null && Number(cr.partUnitPrice) > 0)
+                  ? Number(cr.partUnitPrice)
+                  : (pQty > 0 ? Math.round((Number(cr.costPart) || 0) / pQty) : (Number(cr.costPart) || 0));
+                var pTotal = pQty * pUnit;
+                var disAttr = isDone ? ' disabled' : '';
+                var disCls = isDone ? ' bg-slate-50 text-slate-500 cursor-not-allowed' : ' bg-white';
+                var actionCol = isDone
+                  ? '<div class="w-full py-2 px-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-xs text-center">✓ Sudah Terkirim ke SA</div>'
+                  : '<button type="button" onclick="savePartmanFeedback(\'' + v.id + '\', \'' + cr.id + '\')" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm">✓ Simpan & Kirim ke SA</button>';
+                return '<div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-2 border-t border-slate-100 items-end text-xs">' +
+                  '<div class="sm:col-span-3"><label class="block text-[10px] font-bold text-slate-600 mb-1">Nomor / Nama Part</label><input type="text" id="pmPartNo-' + cr.id + '"' + disAttr + ' value="' + escapeHtml(cr.partNumber || '') + '" placeholder="Misal: 04465-0K360" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-slate-900' + disCls + '"></div>' +
+                  '<div class="sm:col-span-1"><label class="block text-[10px] font-bold text-slate-600 mb-1">Qty</label><input type="number" min="1" step="1" id="pmQty-' + cr.id + '"' + disAttr + ' oninput="updatePartmanSubtotal(\'' + cr.id + '\')" value="' + pQty + '" class="w-full rounded-xl border border-slate-300 px-2 py-2 font-bold text-center text-slate-900' + disCls + '"></div>' +
+                  '<div class="sm:col-span-3"><label class="block text-[10px] font-bold text-slate-600 mb-1">Harga Satuan (Rp) <span id="pmSub-' + cr.id + '" class="text-blue-700 font-extrabold">• Tot: ' + formatRupiah(pTotal) + '</span></label><input type="number" min="0" step="5000" id="pmPrice-' + cr.id + '"' + disAttr + ' oninput="updatePartmanSubtotal(\'' + cr.id + '\')" value="' + pUnit + '" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 font-bold text-blue-900' + disCls + '"></div>' +
+                  '<div class="sm:col-span-2"><label class="block text-[10px] font-bold text-slate-600 mb-1">Ketersediaan Stok</label><select id="pmStock-' + cr.id + '"' + disAttr + ' class="w-full rounded-xl border border-slate-300 px-2.5 py-2 font-semibold text-slate-900' + disCls + '"><option value="Available" ' + (cr.availability === 'Available' ? 'selected' : '') + '>Available (Ready)</option><option value="Indent (3-5 Hari)" ' + (cr.availability === 'Indent (3-5 Hari)' ? 'selected' : '') + '>Indent (3-5 Hari)</option><option value="Order Khusus" ' + (cr.availability === 'Order Khusus' ? 'selected' : '') + '>Order Khusus</option></select></div>' +
+                  '<div class="sm:col-span-3">' + actionCol + '</div>' +
+                '</div>' +
+                '<div><input type="text" id="pmNote-' + cr.id + '"' + disAttr + ' value="' + escapeHtml(cr.partmanNote || '') + '" placeholder="Catatan Partman untuk SA..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] text-slate-700"></div>';
+              })() +
             '</div>';
         }
       }
@@ -1453,16 +1738,37 @@
       document.getElementById('partmanQueueContainer').innerHTML = html || '<div class="bg-white rounded-2xl p-8 text-center text-xs text-slate-400 border border-blue-100">Belum ada permintaan pengecekan part.</div>';
     }
 
+    function updatePartmanSubtotal(cr7Id) {
+      var qtyEl = document.getElementById('pmQty-' + cr7Id);
+      var prEl = document.getElementById('pmPrice-' + cr7Id);
+      var subEl = document.getElementById('pmSub-' + cr7Id);
+      if (!qtyEl || !prEl || !subEl) return;
+      var q = Math.max(1, parseInt(qtyEl.value, 10) || 1);
+      var u = Math.max(0, parseInt(prEl.value, 10) || 0);
+      subEl.textContent = '• Tot: ' + formatRupiah(q * u);
+    }
+
     function savePartmanFeedback(vehId, cr7Id) {
       var partNo = (document.getElementById('pmPartNo-' + cr7Id).value || '').trim();
-      var price = parseInt(document.getElementById('pmPrice-' + cr7Id).value, 10) || 0;
+      var qty = Math.max(1, parseInt(document.getElementById('pmQty-' + cr7Id).value, 10) || 1);
+      var unitPrice = Math.max(0, parseInt(document.getElementById('pmPrice-' + cr7Id).value, 10) || 0);
+      var totalPartPrice = qty * unitPrice;
       var stock = document.getElementById('pmStock-' + cr7Id).value;
       var note = (document.getElementById('pmNote-' + cr7Id).value || '').trim();
       for (var i = 0; i < vehiclesData.length; i++) {
         if (vehiclesData[i].id === vehId) {
           for (var j = 0; j < vehiclesData[i].cr7Items.length; j++) {
             var cr = vehiclesData[i].cr7Items[j];
-            if (cr.id === cr7Id) { cr.partNumber = partNo; cr.costPart = price; cr.availability = stock; cr.partmanNote = note; cr.partmanStatus = 'DONE'; break; }
+            if (cr.id === cr7Id) {
+              cr.partNumber = partNo;
+              cr.partQty = qty;
+              cr.partUnitPrice = unitPrice;
+              cr.costPart = totalPartPrice;
+              cr.availability = stock;
+              cr.partmanNote = note;
+              cr.partmanStatus = 'DONE';
+              break;
+            }
           }
           break;
         }
@@ -1473,7 +1779,9 @@
         vehId: vehId,
         cr7Id: cr7Id,
         partNumber: partNo,
-        costPart: price,
+        partQty: qty,
+        partUnitPrice: unitPrice,
+        costPart: totalPartPrice,
         availability: stock,
         partmanNote: note
       }, true);
@@ -1505,6 +1813,58 @@
         if ((hash >>> 0) % 2 === 0) rects += '<rect x="' + c + '" y="' + r + '" width="1" height="1" fill="#1355a6"/>';
       }
       return '<svg viewBox="0 0 ' + size + ' ' + size + '" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="' + size + '" height="' + size + '" fill="#ffffff"/>' + rects + '</svg>';
+    }
+
+
+    function openSaEditModal() {
+      var v = getActiveVehicle();
+      if (!v) { showToast('Belum ada data PKB yang dipilih.', 'warn'); return; }
+      populateToyotaModelSelect('saEditModel');
+      var tSel = document.getElementById('saEditTech');
+      var qSel = document.getElementById('saEditQi');
+      var sSel = document.getElementById('saEditSa');
+      if (tSel) tSel.innerHTML = TECH_LIST.map(function(x){ var val = x.code + ' - ' + x.name; return '<option value="' + escapeHtml(val) + '">' + escapeHtml(val) + '</option>'; }).join('');
+      if (qSel) qSel.innerHTML = FOREMAN_LIST.map(function(x){ var val = x.code + ' - ' + x.name; return '<option value="' + escapeHtml(val) + '">' + escapeHtml(val) + '</option>'; }).join('');
+      if (sSel) sSel.innerHTML = SA_LIST.map(function(x){ var val = x.code + ' - ' + x.name; return '<option value="' + escapeHtml(val) + '">' + escapeHtml(val) + '</option>'; }).join('');
+
+      document.getElementById('saEditPlate').value = v.plate || '';
+      document.getElementById('saEditPkbCode').value = v.pkbCode || '';
+      document.getElementById('saEditVin').value = v.vin || '';
+      document.getElementById('saEditCustomer').value = v.customer || '';
+      document.getElementById('saEditPhone').value = v.phone || '';
+      setSelectValueSafe('saEditModel', v.model || 'Toyota Avanza');
+      setSelectValueSafe('saEditStage', v.serviceStage || 'Servis Berkala');
+      setSelectValueSafe('saEditTech', v.tech);
+      setSelectValueSafe('saEditQi', v.qi);
+      setSelectValueSafe('saEditSa', v.sa);
+
+      var m = document.getElementById('saEditModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeSaEditModal() {
+      var m = document.getElementById('saEditModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+
+    function saveSaVehicleEdits() {
+      var v = getActiveVehicle(); if (!v) return;
+      v.plate = (document.getElementById('saEditPlate').value || '').trim().toUpperCase() || v.plate;
+      v.pkbCode = (document.getElementById('saEditPkbCode').value || '').trim() || v.pkbCode;
+      v.vin = (document.getElementById('saEditVin').value || '').trim().toUpperCase();
+      v.customer = (document.getElementById('saEditCustomer').value || '').trim();
+      v.phone = (document.getElementById('saEditPhone').value || '').trim();
+      v.model = document.getElementById('saEditModel').value;
+      v.serviceStage = document.getElementById('saEditStage').value;
+      v.tech = document.getElementById('saEditTech').value;
+      v.qi = document.getElementById('saEditQi').value;
+      v.sa = document.getElementById('saEditSa').value;
+      dirtyVehicleIds[v.id] = false;
+      saveState();
+      closeSaEditModal();
+      renderAll();
+      sendCloudPayload({ action: 'upsert_vehicle', preserveRoleFields: false, vehicle: v }, true);
+      showToast('Data kendaraan & pelanggan berhasil diperbarui!', 'success');
     }
 
     function updateSaJasaSublet(cr7Id) {
@@ -1573,6 +1933,14 @@
       document.getElementById('repSignSa').textContent = v.sa;
       document.getElementById('repQrSvgContainer').innerHTML = generateVerificationQrSvg(v.pkbCode + '|' + v.plate + '|' + v.vin);
 
+      var showReportHc = isServiceBerkala(v.serviceStage);
+      var repTitleEl = document.getElementById('repSheetTitle');
+      var repGaugeEl = document.getElementById('repPredictiveGauges');
+      var repHcSecEl = document.getElementById('repHealthCheckSection');
+      if (repTitleEl) repTitleEl.textContent = showReportHc ? 'Health Check & Final Inspection' : 'Service Report & Final Inspection';
+      if (repGaugeEl) repGaugeEl.classList.toggle('hidden', !showReportHc);
+      if (repHcSecEl) repHcSecEl.classList.toggle('hidden', !showReportHc);
+
       var bfPct = Math.min(100, Math.max(8, Math.round((hc.brakeFrontMm / 10) * 100)));
       var brPct = Math.min(100, Math.max(8, Math.round((hc.brakeRearMm / 9) * 100)));
       var ccaRatio = hc.ccaRating > 0 ? Math.min(100, Math.round((hc.ccaMeasured / hc.ccaRating) * 100)) : 100;
@@ -1597,7 +1965,7 @@
         var cr = v.cr7Items[i], jasa = Number(cr.costJasa) || 0, part = Number(cr.costPart) || 0, sublet = Number(cr.costSublet) || 0;
         var total = jasa + part + sublet; grandTotal += total;
         if (cr.photoDataUrl) photoHtml += '<div onclick="openPhotoLightbox(\'' + cr.id + '\')" class="cursor-pointer group w-24 sm:w-28"><div class="w-24 h-20 sm:w-28 sm:h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shadow-sm"><img src="' + cr.photoDataUrl + '" alt="Temuan #' + (i + 1) + '" class="w-full h-full object-cover"></div><div class="text-[10px] text-slate-500 text-center mt-1 font-medium">Temuan #' + (i + 1) + '</div></div>';
-        var costLines = []; if (jasa > 0) costLines.push('Jasa: ' + formatRupiah(jasa)); if (part > 0) costLines.push('Part: ' + formatRupiah(part)); if (sublet > 0) costLines.push('Sublet: ' + formatRupiah(sublet));
+        var costLines = []; if (jasa > 0) costLines.push('Jasa: ' + formatRupiah(jasa)); if (part > 0) { var qLbl = (Number(cr.partQty) > 1) ? ' (' + cr.partQty + ' pcs)' : ''; costLines.push('Part' + qLbl + ': ' + formatRupiah(part)); } if (sublet > 0) costLines.push('Sublet: ' + formatRupiah(sublet));
         var costText = costLines.length ? '<div class="font-bold text-blue-900">' + formatRupiah(total) + '</div><div class="text-[10px] text-slate-500">' + costLines.join(' • ') + '</div>' : '<span class="text-amber-700 text-[10px] font-semibold">Menunggu Estimasi</span>';
         crHtml += '<tr><td class="py-2 pr-2 font-semibold text-slate-600 align-top">' + (i + 1) + '</td><td class="py-2 px-2 align-top"><div class="font-semibold text-slate-900">' + escapeHtml(cr.finding) + '</div><div class="text-[10px] text-blue-700 font-semibold">Urgensi: ' + escapeHtml(cr.targetDate) + ' (' + escapeHtml(cr.priority) + ')</div></td><td class="py-2 px-2 text-slate-700 align-top">' + escapeHtml(cr.component) + '</td><td class="py-2 px-2 align-top">' + costText + '</td><td class="py-2 pl-2 text-right align-top font-semibold text-slate-700">' + escapeHtml(cr.availability || '-') + '</td></tr>';
       }
@@ -1643,7 +2011,7 @@
           var st = cr.mraStatus || 'Belum Dihubungi';
           var cost = getCr7ItemTotalCost(cr);
           if (st === 'Belum Dihubungi') pendingCount++;
-          else if (st === 'Selesai / Unit Balik Bengkel') { comebackCount++; comebackRev += cost; }
+          else if (st === 'Selesai / Unit Balik Bengkel') { comebackCount++; comebackRev += getItemActualRevenue(cr); }
           else if (st === 'Berhasil Booking Service') bookedCount++;
           else contactedCount++;
         }
@@ -1661,10 +2029,13 @@
       var filterPr = document.getElementById('mraFilterPriority').value;
       var filterDue = document.getElementById('mraFilterDue').value;
       var q = (document.getElementById('mraSearchInput').value || '').toLowerCase().trim();
-      var html = '', matched = 0;
+      var html = '', matchedUnits = 0, matchedItems = 0;
 
       for (var a = 0; a < list.length; a++) {
         var veh = list[a];
+        if (!veh.cr7Items || veh.cr7Items.length === 0) continue;
+
+        var matchingItems = [];
         for (var b = 0; b < veh.cr7Items.length; b++) {
           var item = veh.cr7Items[b];
           var mraSt = item.mraStatus || 'Belum Dihubungi';
@@ -1674,40 +2045,286 @@
           if (filterDue === 'OVERDUE' && daysDiff >= 0) continue;
           if (filterDue === 'NEXT7' && (daysDiff < 0 || daysDiff > 7)) continue;
           if (filterDue === 'NEXT30' && (daysDiff < 0 || daysDiff > 30)) continue;
-          var s = (veh.plate + ' ' + veh.customer + ' ' + veh.sa + ' ' + item.finding + ' ' + item.component).toLowerCase();
+          var s = (veh.plate + ' ' + veh.customer + ' ' + veh.sa + ' ' + veh.model + ' ' + item.finding + ' ' + item.component).toLowerCase();
           if (q && s.indexOf(q) === -1) continue;
-          matched++;
+          matchingItems.push(item);
+        }
+        if (matchingItems.length === 0) continue;
 
-          var dueTag = daysDiff < 0 ? '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[10px]">Overdue ' + Math.abs(daysDiff) + ' hari</span>' : (daysDiff <= 7 ? '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">Urgensi H-' + daysDiff + '</span>' : '<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold text-[10px]">Urgensi: ' + escapeHtml(item.targetDate) + '</span>');
-          var stClass = mraSt === 'Selesai / Unit Balik Bengkel' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-blue-50 text-blue-800 border-blue-200';
-          var thumb = item.photoDataUrl ? '<img src="' + item.photoDataUrl + '" alt="Foto" onclick="openPhotoLightbox(\'' + item.id + '\')" class="w-20 h-20 rounded-xl object-cover border border-blue-100 cursor-pointer shrink-0">' : '';
+        matchedUnits++;
+        matchedItems += matchingItems.length;
 
-          html +=
-            '<div class="bg-white rounded-2xl p-4 sm:p-5 border border-blue-100 shadow-sm space-y-3">' +
-              '<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">' +
-                '<div class="flex items-center gap-2.5"><span class="px-2.5 py-1 rounded-lg bg-blue-900 text-white font-extrabold text-xs">' + escapeHtml(veh.plate) + '</span><div><div class="font-bold text-sm text-slate-900">' + escapeHtml(veh.customer) + ' <span class="text-slate-400 font-normal text-xs">(' + escapeHtml(veh.phone) + ')</span></div><div class="text-[11px] text-slate-500">' + escapeHtml(veh.model) + ' • SA: ' + escapeHtml(veh.sa) + '</div></div></div>' +
-                '<div class="flex items-center gap-1.5">' + dueTag + '<span class="px-2.5 py-0.5 rounded-full border font-bold text-[11px] ' + stClass + '">' + escapeHtml(mraSt) + '</span></div>' +
-              '</div>' +
-              '<div class="flex flex-col sm:flex-row gap-3.5 items-start">' + thumb +
-                '<div class="flex-1 w-full space-y-2">' +
-                  '<div class="flex flex-wrap items-center justify-between gap-2"><div class="font-bold text-sm text-slate-900">' + escapeHtml(item.finding) + ' → <span class="text-blue-700">' + escapeHtml(item.component) + '</span></div><span class="text-xs font-bold text-slate-600">Stok: ' + escapeHtml(item.availability || '-') + '</span></div>' +
-                  '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-blue-50/50 p-2.5 rounded-xl border border-blue-100 text-xs"><div><span class="text-[10px] text-slate-500 block">Jasa</span><strong>' + formatRupiah(item.costJasa) + '</strong></div><div><span class="text-[10px] text-slate-500 block">Part</span><strong>' + formatRupiah(item.costPart) + '</strong></div><div><span class="text-[10px] text-slate-500 block">Sublet</span><strong>' + formatRupiah(item.costSublet) + '</strong></div><div class="border-l border-blue-200 pl-2"><span class="text-[10px] text-blue-700 font-bold block">Total Estimasi</span><strong class="text-blue-900">' + formatRupiah(getCr7ItemTotalCost(item)) + '</strong></div></div>' +
+        var unitTotalCost = 0;
+        var minDaysDiff = 9999;
+        var earliestDate = '';
+        var allComeback = true;
+        var primaryStatus = matchingItems[0].mraStatus || 'Belum Dihubungi';
+        var primaryBookDate = matchingItems[0].mraBookingDate || matchingItems[0].targetDate || '';
+        var primaryNote = matchingItems[0].mraNote || '';
+
+        var itemsHtml = '';
+        for (var m = 0; m < matchingItems.length; m++) {
+          var it = matchingItems[m];
+          var itCost = getCr7ItemTotalCost(it);
+          var itSt = it.mraStatus || 'Belum Dihubungi';
+          var itDays = getDueDaysDiff(it.targetDate);
+          unitTotalCost += itCost;
+          if (itDays < minDaysDiff) { minDaysDiff = itDays; earliestDate = it.targetDate; }
+          if (itSt !== 'Selesai / Unit Balik Bengkel') allComeback = false;
+
+          var itDueTag = itDays < 0
+            ? '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[10px]">Overdue ' + Math.abs(itDays) + ' hr</span>'
+            : (itDays <= 7 ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">H-' + itDays + '</span>' : '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold text-[10px]">' + escapeHtml(it.targetDate) + '</span>');
+          var thumb = it.photoDataUrl ? '<img src="' + it.photoDataUrl + '" alt="Foto" onclick="openPhotoLightbox(\'' + it.id + '\')" class="w-12 h-12 rounded-lg object-cover border border-blue-100 cursor-pointer shrink-0">' : '';
+          var qtyBadge = (Number(it.partQty) > 1) ? ' (' + it.partQty + ' pcs)' : '';
+
+          itemsHtml +=
+            '<div class="p-2.5 rounded-xl bg-blue-50/40 border border-blue-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">' +
+              '<div class="flex items-start gap-2.5 min-w-0 flex-1">' +
+                thumb +
+                '<div class="min-w-0 flex-1 space-y-0.5">' +
+                  '<div class="font-bold text-xs text-slate-900">' + (m + 1) + '. ' + escapeHtml(it.finding) + ' → <span class="text-blue-700">' + escapeHtml(it.component) + '</span></div>' +
+                  '<div class="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-600">' +
+                    itDueTag +
+                    '<span>Stok: <strong>' + escapeHtml(it.availability || '-') + '</strong></span>' +
+                    '<span>• Jasa ' + formatRupiah(it.costJasa) + ' + Part' + qtyBadge + ' ' + formatRupiah(it.costPart) + (Number(it.costSublet) > 0 ? ' + Sublet ' + formatRupiah(it.costSublet) : '') + '</span>' +
+                  '</div>' +
                 '</div>' +
               '</div>' +
-              '<div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100 items-end text-xs">' +
-                '<div><label class="block text-[10px] font-semibold text-slate-500 mb-1">Status Progres / Unit Balik</label><select onchange="updateMraFollowup(\'' + veh.id + '\', \'' + item.id + '\', \'status\', this.value)" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 font-semibold text-slate-900 bg-white"><option value="Belum Dihubungi" ' + (mraSt === 'Belum Dihubungi' ? 'selected' : '') + '>Belum Dihubungi</option><option value="Sudah Reminder WA/Telp" ' + (mraSt === 'Sudah Reminder WA/Telp' ? 'selected' : '') + '>Sudah Reminder WA/Telp</option><option value="Berhasil Booking Service" ' + (mraSt === 'Berhasil Booking Service' ? 'selected' : '') + '>Berhasil Booking Service</option><option value="Selesai / Unit Balik Bengkel" ' + (mraSt === 'Selesai / Unit Balik Bengkel' ? 'selected' : '') + '>✓ Selesai / Unit Balik Bengkel</option><option value="Minta Hubungi Ulang" ' + (mraSt === 'Minta Hubungi Ulang' ? 'selected' : '') + '>Minta Hubungi Ulang</option></select></div>' +
-                '<div><label class="block text-[10px] font-semibold text-slate-500 mb-1">Tgl Booking / Kembali</label><input type="date" value="' + escapeHtml(item.mraBookingDate || item.targetDate) + '" onchange="updateMraFollowup(\'' + veh.id + '\', \'' + item.id + '\', \'date\', this.value)" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 bg-white"></div>' +
-                '<div><label class="block text-[10px] font-semibold text-slate-500 mb-1">Catatan Call SA / MRA</label><input type="text" value="' + escapeHtml(item.mraNote || '') + '" onchange="updateMraFollowup(\'' + veh.id + '\', \'' + item.id + '\', \'note\', this.value)" placeholder="Catatan..." class="w-full rounded-xl border border-slate-300 px-2.5 py-2 bg-white"></div>' +
-                '<button type="button" onclick="openMraReminderWaModal(\'' + veh.id + '\', \'' + item.id + '\')" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm">📲 Kirim WA Undangan CR7</button>' +
+              '<div class="flex items-center justify-between sm:justify-end gap-2 shrink-0">' +
+                '<strong class="text-xs font-extrabold text-blue-900">' + formatRupiah(itCost) + '</strong>' +
+                '<select aria-label="Status per item" onchange="updateMraFollowup(\'' + veh.id + '\', \'' + it.id + '\', \'status\', this.value)" class="rounded-lg border border-slate-300 px-2 py-1 text-[10px] font-semibold bg-white text-slate-800">' +
+                  '<option value="Belum Dihubungi" ' + (itSt === 'Belum Dihubungi' ? 'selected' : '') + '>Belum Dihubungi</option>' +
+                  '<option value="Sudah Reminder WA/Telp" ' + (itSt === 'Sudah Reminder WA/Telp' ? 'selected' : '') + '>Reminder WA</option>' +
+                  '<option value="Berhasil Booking Service" ' + (itSt === 'Berhasil Booking Service' ? 'selected' : '') + '>Booking</option>' +
+                  '<option value="Selesai / Unit Balik Bengkel" ' + (itSt === 'Selesai / Unit Balik Bengkel' ? 'selected' : '') + '>✓ Unit Balik</option>' +
+                  '<option value="Minta Hubungi Ulang" ' + (itSt === 'Minta Hubungi Ulang' ? 'selected' : '') + '>Hubungi Ulang</option>' +
+                '</select>' +
               '</div>' +
             '</div>';
         }
+
+        var unitDueTag = minDaysDiff < 0
+          ? '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[10px]">Overdue ' + Math.abs(minDaysDiff) + ' hari</span>'
+          : (minDaysDiff <= 7 ? '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">Urgensi H-' + minDaysDiff + '</span>' : '<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold text-[10px]">Urgensi: ' + escapeHtml(earliestDate) + '</span>');
+        var unitStClass = allComeback ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-blue-50 text-blue-800 border-blue-200';
+        var unitStLabel = allComeback ? '✓ Unit Balik Bengkel' : primaryStatus;
+        var unitActualRev = 0;
+        var unitWoList = [];
+        for (var u = 0; u < matchingItems.length; u++) {
+          if (matchingItems[u].mraStatus === 'Selesai / Unit Balik Bengkel') {
+            unitActualRev += getItemActualRevenue(matchingItems[u]);
+            if (matchingItems[u].comebackWoPkb && unitWoList.indexOf(matchingItems[u].comebackWoPkb) === -1) {
+              unitWoList.push(matchingItems[u].comebackWoPkb);
+            }
+          }
+        }
+        var hasAnyComeback = matchingItems.some(function(x) { return x.mraStatus === 'Selesai / Unit Balik Bengkel'; });
+        var comebackProofHtml = hasAnyComeback
+          ? '<div class="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 flex flex-wrap items-center justify-between gap-2 text-xs">' +
+              '<div class="text-emerald-900"><strong>✓ Terverifikasi Unit Balik</strong> • No. WO/PKB: <span class="font-mono font-extrabold">' + escapeHtml(unitWoList.join(', ') || veh.comebackWoPkb || '-') + '</span> • Actual Invoice: <strong class="text-emerald-700">' + formatRupiah(unitActualRev) + '</strong></div>' +
+              '<button type="button" onclick="openComebackModal(\'' + veh.id + '\', \'ALL\')" class="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100 font-bold text-[11px] min-h-0">✏️ Edit WO / Invoice</button>' +
+            '</div>'
+          : '';
+
+        html +=
+          '<div class="bg-white rounded-2xl p-4 sm:p-5 border ' + (allComeback ? 'border-emerald-200' : 'border-blue-100') + ' shadow-sm space-y-3">' +
+            '<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">' +
+              '<div class="flex items-center gap-2.5">' +
+                '<span class="px-2.5 py-1 rounded-lg bg-blue-900 text-white font-extrabold text-xs">' + escapeHtml(veh.plate) + '</span>' +
+                '<div>' +
+                  '<div class="font-bold text-sm text-slate-900">' + escapeHtml(veh.customer) + ' <span class="text-slate-400 font-normal text-xs">(' + escapeHtml(veh.phone) + ')</span></div>' +
+                  '<div class="text-[11px] text-slate-500">' + escapeHtml(veh.model) + ' • PKB ' + escapeHtml(veh.pkbCode) + ' • SA: ' + escapeHtml(veh.sa) + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="flex flex-wrap items-center gap-1.5">' +
+                '<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-900 font-extrabold text-[10px]">' + matchingItems.length + ' Item CR7 • ' + formatRupiah(unitTotalCost) + '</span>' +
+                unitDueTag +
+                '<span class="px-2.5 py-0.5 rounded-full border font-bold text-[11px] ' + unitStClass + '">' + escapeHtml(unitStLabel) + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="space-y-2">' + itemsHtml + '</div>' + comebackProofHtml +
+            '<div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-2.5 border-t border-slate-100 items-end text-xs">' +
+              '<div><label class="block text-[10px] font-bold text-blue-900 mb-1">Update Status Semua CR7 Unit Ini</label><select onchange="updateMraUnitFollowup(\'' + veh.id + '\', \'status\', this.value)" class="w-full rounded-xl border border-blue-200 px-2.5 py-2 font-semibold text-slate-900 bg-blue-50/40"><option value="Belum Dihubungi" ' + (primaryStatus === 'Belum Dihubungi' ? 'selected' : '') + '>Belum Dihubungi</option><option value="Sudah Reminder WA/Telp" ' + (primaryStatus === 'Sudah Reminder WA/Telp' ? 'selected' : '') + '>Sudah Reminder WA/Telp</option><option value="Berhasil Booking Service" ' + (primaryStatus === 'Berhasil Booking Service' ? 'selected' : '') + '>Berhasil Booking Service</option><option value="Selesai / Unit Balik Bengkel" ' + (allComeback ? 'selected' : '') + '>✓ Selesai / Unit Balik Bengkel</option><option value="Minta Hubungi Ulang" ' + (primaryStatus === 'Minta Hubungi Ulang' ? 'selected' : '') + '>Minta Hubungi Ulang</option></select></div>' +
+              '<div><label class="block text-[10px] font-semibold text-slate-500 mb-1">Tgl Booking / Kembali</label><input type="date" value="' + escapeHtml(primaryBookDate) + '" onchange="updateMraUnitFollowup(\'' + veh.id + '\', \'date\', this.value)" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 bg-white"></div>' +
+              '<div><label class="block text-[10px] font-semibold text-slate-500 mb-1">Catatan Follow-Up Unit</label><input type="text" value="' + escapeHtml(primaryNote) + '" onchange="updateMraUnitFollowup(\'' + veh.id + '\', \'note\', this.value)" placeholder="Catatan untuk seluruh CR7 unit ini..." class="w-full rounded-xl border border-slate-300 px-2.5 py-2 bg-white"></div>' +
+              '<button type="button" onclick="openMraUnitWaModal(\'' + veh.id + '\')" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm">📲 WA Follow-Up Unit (' + matchingItems.length + ' CR7)</button>' +
+            '</div>' +
+          '</div>';
       }
-      document.getElementById('mraResultCount').textContent = matched + ' hasil';
+      document.getElementById('mraResultCount').textContent = matchedUnits + ' unit (' + matchedItems + ' item)';
       document.getElementById('mraQueueContainer').innerHTML = html || '<div class="bg-white rounded-2xl p-8 text-center text-xs text-slate-400 border border-blue-100">Belum ada antrean undangan CR7.</div>';
     }
 
+
+    var pendingComebackCtx = null;
+
+    function openComebackModal(vehId, cr7Id) {
+      var v = vehiclesData.find(function(x) { return x.id === vehId; });
+      if (!v) return;
+      pendingComebackCtx = { vehId: vehId, cr7Id: cr7Id || 'ALL' };
+      var estTotal = 0;
+      var existingWo = v.comebackWoPkb || '';
+      var existingInv = 0;
+      var existingDate = v.comebackDate || new Date().toISOString().slice(0, 10);
+      var existingNote = '';
+
+      if (pendingComebackCtx.cr7Id === 'ALL') {
+        for (var i = 0; i < v.cr7Items.length; i++) {
+          estTotal += getCr7ItemTotalCost(v.cr7Items[i]);
+          if (v.cr7Items[i].comebackWoPkb && !existingWo) existingWo = v.cr7Items[i].comebackWoPkb;
+          if (v.cr7Items[i].comebackInvoiceActual) existingInv += Number(v.cr7Items[i].comebackInvoiceActual) || 0;
+          if (v.cr7Items[i].mraNote && !existingNote) existingNote = v.cr7Items[i].mraNote;
+        }
+        document.getElementById('cbUnitSummary').innerHTML =
+          escapeHtml(v.plate) + ' — ' + escapeHtml(v.customer) + ' (' + escapeHtml(v.model) + ')<br>' +
+          '<span class="font-normal text-emerald-800">Menutup seluruh ' + v.cr7Items.length + ' item CR7 unit ini • Total Estimasi Awal: ' + formatRupiah(estTotal) + '</span>';
+      } else {
+        var it = v.cr7Items.find(function(c) { return c.id === pendingComebackCtx.cr7Id; });
+        if (!it) return;
+        estTotal = getCr7ItemTotalCost(it);
+        existingWo = it.comebackWoPkb || existingWo;
+        existingInv = Number(it.comebackInvoiceActual) || 0;
+        existingDate = it.mraBookingDate || existingDate;
+        existingNote = it.mraNote || '';
+        document.getElementById('cbUnitSummary').innerHTML =
+          escapeHtml(v.plate) + ' — ' + escapeHtml(v.customer) + '<br>' +
+          '<span class="font-normal text-emerald-800">Item CR7: ' + escapeHtml(it.finding) + ' → ' + escapeHtml(it.component) + ' (Est: ' + formatRupiah(estTotal) + ')</span>';
+      }
+
+      document.getElementById('cbWoPkbInput').value = existingWo;
+      document.getElementById('cbDateInput').value = existingDate;
+      document.getElementById('cbInvoiceInput').value = existingInv > 0 ? existingInv : estTotal;
+      document.getElementById('cbNoteInput').value = existingNote;
+
+      var m = document.getElementById('comebackModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+      setTimeout(function() { var inp = document.getElementById('cbWoPkbInput'); if (inp) inp.focus(); }, 100);
+    }
+
+    function cancelComebackModal() {
+      pendingComebackCtx = null;
+      var m = document.getElementById('comebackModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+      renderMraView();
+    }
+
+    function confirmComebackModal() {
+      if (!pendingComebackCtx) return;
+      var woPkb = (document.getElementById('cbWoPkbInput').value || '').trim().toUpperCase();
+      var cbDate = document.getElementById('cbDateInput').value || new Date().toISOString().slice(0, 10);
+      var invActual = parseInt(document.getElementById('cbInvoiceInput').value, 10) || 0;
+      var noteVal = (document.getElementById('cbNoteInput').value || '').trim();
+
+      if (!woPkb) { showToast('Mohon isi No. WO / PKB kunjungan balik!', 'warn'); return; }
+      if (invActual <= 0) { showToast('Mohon isi Nominal Invoice Aktual (Rp)!', 'warn'); return; }
+
+      var targetVeh = vehiclesData.find(function(x) { return x.id === pendingComebackCtx.vehId; });
+      if (!targetVeh) return;
+
+      targetVeh.comebackWoPkb = woPkb;
+      targetVeh.comebackDate = cbDate;
+
+      if (pendingComebackCtx.cr7Id === 'ALL') {
+        targetVeh.comebackInvoiceActual = invActual;
+        for (var i = 0; i < targetVeh.cr7Items.length; i++) {
+          var cr = targetVeh.cr7Items[i];
+          cr.mraStatus = 'Selesai / Unit Balik Bengkel';
+          cr.mraBookingDate = cbDate;
+          cr.comebackWoPkb = woPkb;
+          // Assign full invoice to first item only to prevent double counting across items
+          cr.comebackInvoiceActual = (i === 0) ? invActual : 0;
+          cr.mraNote = noteVal || ('WO/PKB Balik: ' + woPkb);
+        }
+      } else {
+        for (var j = 0; j < targetVeh.cr7Items.length; j++) {
+          var it = targetVeh.cr7Items[j];
+          if (it.id === pendingComebackCtx.cr7Id) {
+            it.mraStatus = 'Selesai / Unit Balik Bengkel';
+            it.mraBookingDate = cbDate;
+            it.comebackWoPkb = woPkb;
+            it.comebackInvoiceActual = invActual;
+            it.mraNote = noteVal || ('WO/PKB Balik: ' + woPkb);
+            break;
+          }
+        }
+      }
+
+      pendingComebackCtx = null;
+      var m = document.getElementById('comebackModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+
+      saveState(); renderAll();
+      sendCloudPayload({ action: 'upsert_vehicle', preserveRoleFields: false, vehicle: targetVeh }, true);
+      showToast('Unit Balik tersimpan! WO/PKB ' + woPkb + ' • Realisasi ' + formatRupiah(invActual), 'success');
+    }
+
+    function updateMraUnitFollowup(vehId, field, value) {
+      if (field === 'status' && value === 'Selesai / Unit Balik Bengkel') {
+        openComebackModal(vehId, 'ALL');
+        return;
+      }
+      var targetVeh = null;
+      for (var i = 0; i < vehiclesData.length; i++) {
+        if (vehiclesData[i].id === vehId) {
+          targetVeh = vehiclesData[i];
+          for (var j = 0; j < targetVeh.cr7Items.length; j++) {
+            var cr = targetVeh.cr7Items[j];
+            if (field === 'status') cr.mraStatus = value;
+            else if (field === 'date') cr.mraBookingDate = value;
+            else if (field === 'note') cr.mraNote = value;
+          }
+          break;
+        }
+      }
+      if (!targetVeh) return;
+      saveState(); renderAll();
+      sendCloudPayload({ action: 'upsert_vehicle', preserveRoleFields: false, vehicle: targetVeh }, true);
+      showToast('Seluruh CR7 pada unit ' + targetVeh.plate + ' diperbarui sekaligus!', 'success');
+    }
+
+    function openMraUnitWaModal(vehId) {
+      var targetVeh = vehiclesData.find(function(x) { return x.id === vehId; });
+      if (!targetVeh || !targetVeh.cr7Items || targetVeh.cr7Items.length === 0) return;
+      var changed = false;
+      for (var j = 0; j < targetVeh.cr7Items.length; j++) {
+        if (!targetVeh.cr7Items[j].mraStatus || targetVeh.cr7Items[j].mraStatus === 'Belum Dihubungi') {
+          targetVeh.cr7Items[j].mraStatus = 'Sudah Reminder WA/Telp';
+          changed = true;
+        }
+      }
+      activeVehicleId = targetVeh.id;
+      if (changed) { saveState(); renderAll(); }
+      document.getElementById('waModalHeaderTitle').textContent = 'Follow-Up Semua CR7 Unit ' + targetVeh.plate;
+      document.getElementById('waModalCustomer').textContent = targetVeh.customer + ' (' + targetVeh.plate + ' • ' + targetVeh.cr7Items.length + ' Item CR7)';
+      document.getElementById('waModalPhone').value = targetVeh.phone;
+      var lines = [
+        '*UNDANGAN PERBAIKAN CR7 — TOYOTA NASMOCO PURWOKERTO*',
+        'Jl. Gerilya Timur No. 56, Purwokerto • (0281) 634436',
+        '----------------------------------------',
+        'Halo Bapak/Ibu *' + targetVeh.customer + '*,',
+        'Kami mengundang tindak lanjut perbaikan CR7 kendaraan *' + targetVeh.plate + ' (' + targetVeh.model + ')*:',
+        ''
+      ];
+      var grandTotal = 0;
+      for (var k = 0; k < targetVeh.cr7Items.length; k++) {
+        var cr = targetVeh.cr7Items[k];
+        var tot = getCr7ItemTotalCost(cr);
+        grandTotal += tot;
+        var qTxt = (Number(cr.partQty) > 1) ? ' (' + cr.partQty + ' pcs)' : '';
+        lines.push((k + 1) + '. *' + cr.finding + '* → ' + cr.component);
+        lines.push('   Urgensi: ' + cr.targetDate + ' | Stok: ' + (cr.availability || 'Available') + ' | Est: ' + formatRupiah(tot) + (qTxt ? ' [Part' + qTxt + ']' : ''));
+      }
+      lines.push('', '*Total Estimasi Gabungan (' + targetVeh.cr7Items.length + ' Item):* *' + formatRupiah(grandTotal) + '*', '', 'Silakan balas *YA* beserta rencana jadwal kedatangan agar stall & suku cadang kami siapkan tanpa antre. Terima kasih!');
+      document.getElementById('waMessageText').value = lines.join('\n');
+      var m = document.getElementById('waModal'); m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
     function updateMraFollowup(vehId, cr7Id, field, value) {
+      if (field === 'status' && value === 'Selesai / Unit Balik Bengkel') {
+        openComebackModal(vehId, cr7Id);
+        return;
+      }
       for (var i = 0; i < vehiclesData.length; i++) {
         if (vehiclesData[i].id === vehId) {
           for (var j = 0; j < vehiclesData[i].cr7Items.length; j++) {
@@ -1835,7 +2452,7 @@
           var st = cr.mraStatus || 'Belum Dihubungi';
           totalJasa += jasa; totalPart += part; totalSublet += sublet; totalAll += tot;
           if (st === 'Belum Dihubungi') cntPending++;
-          else if (st === 'Selesai / Unit Balik Bengkel') { cntComeback++; revComeback += tot; }
+          else if (st === 'Selesai / Unit Balik Bengkel') { cntComeback++; revComeback += getItemActualRevenue(cr); }
           else if (st === 'Berhasil Booking Service') cntBooked++;
           rows.push({
             'No': no, 'No PKB': v.pkbCode || '', 'Tanggal Servis': v.date || '', 'No Polisi': v.plate || '',
@@ -1843,19 +2460,19 @@
             'VIN': v.vin || '', 'Jenis Servis': v.serviceStage || '', 'Teknisi': v.tech || '',
             'Foreman': v.qi || '', 'Service Advisor': v.sa || '', 'Temuan CR7': cr.finding || '',
             'Saran Perbaikan': cr.component || '', 'Urgensi': cr.priority || '', 'Tanggal Urgensi': cr.targetDate || '',
-            'Status Partman': cr.partmanStatus || '-', 'Nomor Part': cr.partNumber || '-', 'Stok': cr.availability || '-',
+            'Status Partman': cr.partmanStatus || '-', 'Nomor Part': cr.partNumber || '-', 'Qty Part': Number(cr.partQty) || 1, 'Stok': cr.availability || '-',
             'Est. Jasa (Rp)': jasa, 'Est. Part (Rp)': part, 'Est. Sublet (Rp)': sublet, 'Total Estimasi (Rp)': tot,
-            'Status Reminder MRA': st, 'Tgl Booking / Kembali': cr.mraBookingDate || '', 'Catatan MRA': cr.mraNote || ''
+            'Status Reminder MRA': st, 'Tgl Booking / Kembali': cr.mraBookingDate || '', 'No. WO / PKB Balik': cr.comebackWoPkb || '', 'Invoice Aktual (Rp)': getItemActualRevenue(cr), 'Catatan MRA': cr.mraNote || ''
           });
         }
       }
       if (rows.length === 0) { showToast('Belum ada data CR7 untuk diunduh.', 'warn'); return; }
-      rows.push({ 'No': '', 'No PKB': 'TOTAL', 'No Polisi': rows.length + ' Item', 'Est. Jasa (Rp)': totalJasa, 'Est. Part (Rp)': totalPart, 'Est. Sublet (Rp)': totalSublet, 'Total Estimasi (Rp)': totalAll });
+      rows.push({ 'No': '', 'No PKB': 'TOTAL', 'No Polisi': rows.length + ' Item', 'Est. Jasa (Rp)': totalJasa, 'Est. Part (Rp)': totalPart, 'Est. Sublet (Rp)': totalSublet, 'Total Estimasi (Rp)': totalAll, 'Invoice Aktual (Rp)': revComeback });
       var todayTag = new Date().toISOString().slice(0, 10);
       if (typeof XLSX !== 'undefined') {
         var wb = XLSX.utils.book_new();
         var ws1 = XLSX.utils.json_to_sheet(rows);
-        ws1['!cols'] = [{wch:5},{wch:12},{wch:13},{wch:13},{wch:22},{wch:16},{wch:24},{wch:20},{wch:24},{wch:22},{wch:18},{wch:22},{wch:26},{wch:26},{wch:11},{wch:14},{wch:14},{wch:16},{wch:16},{wch:15},{wch:15},{wch:15},{wch:17},{wch:25},{wch:15},{wch:26}];
+        ws1['!cols'] = [{wch:5},{wch:12},{wch:13},{wch:13},{wch:22},{wch:16},{wch:24},{wch:20},{wch:24},{wch:22},{wch:18},{wch:22},{wch:26},{wch:26},{wch:11},{wch:14},{wch:14},{wch:16},{wch:9},{wch:16},{wch:15},{wch:15},{wch:15},{wch:17},{wch:25},{wch:15},{wch:18},{wch:18},{wch:26}];
         XLSX.utils.book_append_sheet(wb, ws1, 'Reminder_CR7_MRA');
         var ws2 = XLSX.utils.json_to_sheet([
           { 'Indikator': 'Cabang', 'Nilai': 'Toyota Nasmoco Purwokerto' },
@@ -2026,10 +2643,21 @@
     function renderUnitSelector() {
       var sel = document.getElementById('unitSelect'); if (!sel) return;
       var list = getScopedVehicles();
-      if (list.length === 0) { sel.innerHTML = '<option value="">Belum ada PKB</option>'; return; }
-      sel.innerHTML = list.map(function(v) {
+      var canAddNew = currentUser && (currentUser.role === 'TECH' || currentUser.role === 'KABENG');
+      var opts = '';
+      if (canAddNew) {
+        opts += '<option value="__NEW__">➕ Input Unit / PKB Baru</option>';
+      }
+      if (list.length === 0) {
+        if (!canAddNew) opts = '<option value="">Belum ada PKB</option>';
+        sel.innerHTML = opts;
+        return;
+      }
+      opts += list.map(function(v) {
         return '<option value="' + escapeHtml(v.id) + '" ' + (v.id === activeVehicleId ? 'selected' : '') + '>' + escapeHtml(v.plate) + ' — ' + escapeHtml(v.customer || 'Baru') + '</option>';
       }).join('');
+      sel.innerHTML = opts;
+      if (activeVehicleId) sel.value = activeVehicleId;
     }
 
     function renderAll() {
