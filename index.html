@@ -782,6 +782,8 @@
     var AUTH_KEY = 'nasmoco_purwokerto_user_session_v1';
     var PENDING_QUEUE_KEY = 'nasmoco_purwokerto_offline_queue_v1';
     var autoSyncTimer = null;
+    var dirtyVehicleIds = {};
+    var autoSaveTimer = null;
 
     var SA_LIST = [
       { code: 'AAN', name: 'AAN TOFIQOH' }, { code: 'ABR', name: 'ABRORI' },
@@ -1280,14 +1282,31 @@
       if (!isNaN(cr)) v.healthCheck.ccaRating = cr; if (!isNaN(cm)) v.healthCheck.ccaMeasured = cm;
       v.healthCheck.runOutVal = document.getElementById('hcRunOut').value.trim();
       v.healthCheck.torqueVal = document.getElementById('hcTorque').value.trim();
+      dirtyVehicleIds[v.id] = true;
       saveState(); renderUnitSelector();
+      scheduleDebouncedAutoSave(v.id);
     }
 
-    function toggleHealthCheckKey(key) { var v = getActiveVehicle(); if (!v) return; v.healthCheck[key] = v.healthCheck[key] === 'OK' ? 'Not OK' : 'OK'; saveState(); renderAll(); }
+    function scheduleDebouncedAutoSave(vehId) {
+      if (autoSaveTimer) clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(function() {
+        var target = vehiclesData.find(function(x) { return x.id === vehId; });
+        if (!target) return;
+        sendCloudPayload({
+          action: 'upsert_vehicle',
+          preserveRoleFields: (currentUser && currentUser.role === 'TECH'),
+          vehicle: target
+        }, true).then(function(ok) {
+          if (ok) dirtyVehicleIds[vehId] = false;
+        });
+      }, 2500);
+    }
+
+    function toggleHealthCheckKey(key) { var v = getActiveVehicle(); if (!v) return; v.healthCheck[key] = v.healthCheck[key] === 'OK' ? 'Not OK' : 'OK'; dirtyVehicleIds[v.id] = true; saveState(); renderAll(); scheduleDebouncedAutoSave(v.id); }
     function toggleFinalInspectionItem(itemId) {
       var v = getActiveVehicle(); if (!v) return;
       for (var i = 0; i < v.finalInspection.length; i++) if (v.finalInspection[i].id === itemId) { v.finalInspection[i].status = v.finalInspection[i].status === 'OK' ? 'Not OK' : 'OK'; break; }
-      saveState(); renderAll();
+      dirtyVehicleIds[v.id] = true; saveState(); renderAll(); scheduleDebouncedAutoSave(v.id);
     }
 
     function addCr7FromTech() {
@@ -1311,7 +1330,7 @@
       document.getElementById('newCr7Finding').value = '';
       document.getElementById('newCr7Component').value = '';
       clearPendingCr7Photo();
-      saveState(); renderAll(); sendCloudPayload({ action: 'partman_update', vehId: vehId, cr7Id: cr7Id, partNumber: partNo, costPart: price, availability: stock, partmanNote: note }, true);
+      dirtyVehicleIds[v.id] = false; saveState(); renderAll(); syncAllToSpreadsheet(true);
       showToast(needsPart ? 'Temuan CR7 tersimpan & dikirim ke Partman!' : 'Temuan CR7 tersimpan untuk SA!', 'success');
     }
 
@@ -1319,8 +1338,20 @@
       var v = getActiveVehicle(); if (!v) return;
       var nowStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
       v.techDone = true; v.timeQi = nowStr;
+      dirtyVehicleIds[v.id] = false;
       saveState(); renderAll(); syncAllToSpreadsheet(false);
-      showToast('Inspeksi Teknisi/Foreman selesai & tersimpan ke Spreadsheet!', 'success');
+      var hasPendingPart = v.cr7Items.some(function(c) { return c.needsPart && c.partmanStatus !== 'DONE'; });
+      var allowed = getAllowedMenusForUser();
+      if (hasPendingPart && allowed.indexOf('partman') !== -1) {
+        showToast('Inspeksi selesai! Lanjut ke antrean Partman...', 'success');
+        setTimeout(function() { switchRole('partman'); }, 450);
+      } else if (allowed.indexOf('sa') !== -1) {
+        showToast('Inspeksi selesai! Lanjut ke Service Advisor & E-Raport...', 'success');
+        setTimeout(function() { switchRole('sa'); }, 450);
+      } else {
+        showToast('Inspeksi selesai & terkirim ke Partman/SA! Membuka Dashboard Funneling...', 'success');
+        setTimeout(function() { switchRole('dashboard'); }, 450);
+      }
     }
 
     function deleteCr7Item(cr7Id) {
@@ -1367,6 +1398,7 @@
         cr7Items: []
       });
       activeVehicleId = newId;
+      dirtyVehicleIds[newId] = true;
       saveState(); renderAll(); syncAllToSpreadsheet(true);
       showToast('PKB baru ' + newId + ' dibuat & tersinkron ke Spreadsheet!', 'success');
     }
@@ -1435,8 +1467,23 @@
           break;
         }
       }
-      saveState(); renderAll(); syncAllToSpreadsheet(true);
-      showToast('Feedback harga & stok Partman tersimpan!', 'success');
+      saveState(); renderAll();
+      sendCloudPayload({
+        action: 'partman_update',
+        vehId: vehId,
+        cr7Id: cr7Id,
+        partNumber: partNo,
+        costPart: price,
+        availability: stock,
+        partmanNote: note
+      }, true);
+      showToast('Feedback harga & stok Partman tersimpan & dikirim ke SA!', 'success');
+      var targetVeh = vehiclesData.find(function(x) { return x.id === vehId; });
+      var stillPending = targetVeh && targetVeh.cr7Items.some(function(c) { return c.needsPart && c.partmanStatus !== 'DONE'; });
+      if (!stillPending && getAllowedMenusForUser().indexOf('sa') !== -1) {
+        activeVehicleId = vehId;
+        setTimeout(function() { switchRole('sa'); }, 450);
+      }
     }
 
     // =========================================================================
@@ -1765,7 +1812,16 @@
       var p = (document.getElementById('waModalPhone').value || '').replace(/[^0-9]/g, '');
       if (p.indexOf('0') === 0) p = '62' + p.substring(1);
       window.open('https://wa.me/' + p + '?text=' + encodeURIComponent(document.getElementById('waMessageText').value), '_blank', 'noopener,noreferrer');
-      closeWaModal(); syncAllToSpreadsheet(true);
+      closeWaModal();
+      var v = getActiveVehicle();
+      if (v) {
+        dirtyVehicleIds[v.id] = false;
+        sendCloudPayload({ action: 'upsert_vehicle', preserveRoleFields: false, vehicle: v }, true);
+      }
+      if (activeRole === 'sa' && getAllowedMenusForUser().indexOf('mra') !== -1) {
+        showToast('E-Raport dikirim ke WA! Membuka antrean Reminder SA / MRA...', 'success');
+        setTimeout(function() { switchRole('mra'); }, 500);
+      }
     }
 
     function exportMraToExcel() {
@@ -1889,6 +1945,7 @@
         if (!silent) showToast('Tidak ada PKB aktif untuk disimpan.', 'info');
         return;
       }
+      dirtyVehicleIds[v.id] = false;
       await sendCloudPayload({
         action: 'upsert_vehicle',
         preserveRoleFields: (currentUser && currentUser.role === 'TECH'),
@@ -1913,10 +1970,34 @@
         var json = await res.json();
         if (json && Array.isArray(json.vehicles)) {
           var prevJson = JSON.stringify(vehiclesData);
-          var nextJson = JSON.stringify(json.vehicles);
-          vehiclesData = json.vehicles;
+          // Merge safely: keep any local vehicle that is currently dirty (being edited)
+          var localById = {};
+          for (var li = 0; li < vehiclesData.length; li++) {
+            localById[vehiclesData[li].id] = vehiclesData[li];
+          }
+          var merged = [];
+          var seenIds = {};
+          for (var ci = 0; ci < json.vehicles.length; ci++) {
+            var cv = json.vehicles[ci];
+            seenIds[cv.id] = true;
+            if (dirtyVehicleIds[cv.id] && localById[cv.id]) {
+              merged.push(localById[cv.id]);
+            } else {
+              merged.push(cv);
+            }
+          }
+          // Preserve newly created local PKBs that haven't finished syncing to cloud yet
+          for (var ki = 0; ki < vehiclesData.length; ki++) {
+            var lv = vehiclesData[ki];
+            if (!seenIds[lv.id] && dirtyVehicleIds[lv.id]) {
+              merged.unshift(lv);
+            }
+          }
+          vehiclesData = merged;
+          var nextJson = JSON.stringify(vehiclesData);
           saveState();
-          if (prevJson !== nextJson || !isAutoPoll) {
+          // Never wipe out active form inputs in Tech role during background auto-poll
+          if ((prevJson !== nextJson || !isAutoPoll) && !(isAutoPoll && activeRole === 'tech')) {
             renderAll();
           }
           var qLen = getOfflineQueue().length;
