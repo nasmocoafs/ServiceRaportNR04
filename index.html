@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>E-Service Raport & CR7 Workflow — Toyota Nasmoco Purwokerto</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .brand-gradient {
+      background: linear-gradient(135deg, #0b1f4d 0%, #1355a6 55%, #2563eb 100%);
+    }
+    .sheet-paper {
+      background: #ffffff;
+      box-shadow: 0 12px 32px -10px rgba(11, 31, 77, 0.14);
+    }
+    button, select, input[type='text'], input[type='number'], input[type='date'] {
+      min-height: 38px;
+    }
+    @page {
+      size: A4 portrait;
+      margin: 9mm 11mm;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background-color: #ffffff !important; margin: 0 !important; padding: 0 !important; }
+      main { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+      #view-sa { display: block !important; }
+      .sheet-paper { box-shadow: none !important; border: none !important; border-radius: 0 !important; padding: 0 !important; }
+      .avoid-break { break-inside: avoid; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-20 md:pb-0">
+
+  <!-- Toast Notification -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none no-print"></div>
+
+  <!-- Photo Zoom Lightbox Modal -->
+  <div id="photoLightboxModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-blue-100">
+      <div class="brand-gradient text-white px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <h3 id="lightboxTitle" class="font-bold text-sm">Lampiran Foto Temuan CR7</h3>
+          <p id="lightboxSubtitle" class="text-xs text-blue-100">Dokumentasi Inspeksi Nasmoco Purwokerto</p>
+        </div>
+        <button type="button" onclick="closePhotoLightbox()" class="text-white/80 hover:text-white w-8 h-8 rounded-lg flex items-center justify-center font-bold">✕</button>
+      </div>
+      <div class="p-4 bg-slate-950 flex items-center justify-center max-h-[65vh] overflow-hidden">
+        <img id="lightboxImage" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Foto Temuan CR7" class="max-w-full max-h-[60vh] h-auto rounded-lg object-contain">
+      </div>
+      <div class="px-5 py-3 bg-blue-50/70 border-t border-blue-100 flex items-center justify-between gap-3 text-xs">
+        <span id="lightboxFinding" class="text-slate-700 font-medium">-</span>
+        <button type="button" onclick="closePhotoLightbox()" class="px-4 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-semibold shrink-0">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WhatsApp Modal -->
+  <div id="waModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-40 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl border border-blue-100 max-w-lg w-full overflow-hidden">
+      <div class="brand-gradient text-white px-5 py-3.5 flex items-center justify-between">
+        <div>
+          <h3 id="waModalHeaderTitle" class="font-bold text-sm">Kirim E-Service Raport & CR7 via WhatsApp</h3>
+          <p class="text-[11px] text-blue-100" id="waModalCustomer">-</p>
+        </div>
+        <button type="button" onclick="closeWaModal()" class="text-white/80 hover:text-white font-bold px-2">✕</button>
+      </div>
+      <div class="p-5 space-y-3">
+        <div>
+          <label for="waModalPhone" class="block text-xs font-semibold text-slate-700 mb-1">Nomor WhatsApp Pelanggan</label>
+          <input type="text" id="waModalPhone" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600">
+        </div>
+        <div>
+          <label for="waMessageText" class="block text-xs font-semibold text-slate-700 mb-1">Pesan WhatsApp (Siap Kirim)</label>
+          <textarea id="waMessageText" rows="10" class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"></textarea>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <button type="button" onclick="copyWaMessage()" class="px-4 py-2 rounded-xl border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-semibold">
+            Salin Teks
+          </button>
+          <button type="button" onclick="launchWhatsAppLink()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm">
+            Buka WhatsApp ↗
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header + Role Switcher -->
+  <header id="appHeader" class="bg-white border-b border-blue-100 sticky top-0 z-30 shadow-sm no-print">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl brand-gradient flex items-center justify-center text-white font-black text-xs tracking-tight shadow-sm shrink-0">
+          NSM
+        </div>
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="font-extrabold text-sm sm:text-base text-slate-900 tracking-tight truncate">Nasmoco Purwokerto</h1>
+            <span id="sheetSyncBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              ✓ Cloud Aktif
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-500 truncate">E-Service Raport & CR7 • Alur Teknisi → Partman → SA → MRA</p>
+        </div>
+      </div>
+
+      <!-- Active Unit Switcher & Cloud Save -->
+      <div class="flex items-center gap-2 w-full sm:w-auto">
+        <select id="unitSelect" onchange="selectVehicle(this.value)" aria-label="Pilih Unit Kendaraan" class="flex-1 sm:flex-none bg-blue-50/70 border border-blue-200 rounded-xl px-3 py-1.5 text-xs font-bold text-blue-950 focus:outline-none focus:ring-2 focus:ring-blue-600"></select>
+        <button type="button" onclick="pullFromSpreadsheet(false)" title="Muat Data Terbaru dari Cloud" class="px-3 py-1.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-bold shrink-0">
+          🔄
+        </button>
+        <button type="button" onclick="syncAllToSpreadsheet(false)" class="px-3.5 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold transition shadow-sm shrink-0">
+          ☁ Simpan
+        </button>
+      </div>
+    </div>
+
+    <!-- Desktop / Tablet 4-Role Navigation Bar -->
+    <div class="hidden md:block bg-blue-50/70 border-t border-blue-100">
+      <div class="max-w-6xl mx-auto px-4 flex items-center justify-between py-2 gap-2">
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="roleBtn-tech" onclick="switchRole('tech')" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition text-slate-600 hover:text-blue-700 hover:bg-white flex items-center gap-1.5">
+            <span>🔧 1. Teknisi & Foreman</span>
+          </button>
+          <span class="text-slate-300 font-bold">→</span>
+          <button type="button" id="roleBtn-partman" onclick="switchRole('partman')" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition text-slate-600 hover:text-blue-700 hover:bg-white flex items-center gap-1.5">
+            <span>📦 2. Partman</span>
+            <span id="badgePartmanDesk" class="px-1.5 py-0.5 rounded-full bg-amber-500 text-white font-extrabold text-[10px]">0</span>
+          </button>
+          <span class="text-slate-300 font-bold">→</span>
+          <button type="button" id="roleBtn-sa" onclick="switchRole('sa')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition bg-blue-700 text-white shadow-sm flex items-center gap-1.5">
+            <span>📋 3. Service Advisor & E-Raport</span>
+          </button>
+          <span class="text-slate-300 font-bold">→</span>
+          <button type="button" id="roleBtn-mra" onclick="switchRole('mra')" class="px-3.5 py-2 rounded-xl text-xs font-semibold transition text-slate-600 hover:text-blue-700 hover:bg-white flex items-center gap-1.5">
+            <span>🔔 4. Reminder SA / MRA</span>
+            <span id="badgeMraDesk" class="px-1.5 py-0.5 rounded-full bg-blue-600 text-white font-extrabold text-[10px]">0</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Bottom Navigation Bar (4 Operational Roles) -->
+  <nav id="appMobileNav" class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-blue-100 z-30 shadow-[0_-4px_20px_rgba(11,31,77,0.08)] no-print">
+    <div class="grid grid-cols-4 h-16">
+      <button type="button" id="mobRoleBtn-tech" onclick="switchRole('tech')" class="relative flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[10px]">
+        <span class="text-base">🔧</span><span>Teknisi</span>
+      </button>
+      <button type="button" id="mobRoleBtn-partman" onclick="switchRole('partman')" class="relative flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[10px]">
+        <span class="text-base">📦</span><span>Partman</span>
+        <span id="badgePartmanMob" class="absolute top-1.5 right-3 px-1.5 rounded-full bg-amber-500 text-white font-bold text-[9px]">0</span>
+      </button>
+      <button type="button" id="mobRoleBtn-sa" onclick="switchRole('sa')" class="relative flex flex-col items-center justify-center gap-0.5 text-blue-700 font-bold text-[10px] bg-blue-50/60">
+        <span class="text-base">📋</span><span>SA & Raport</span>
+      </button>
+      <button type="button" id="mobRoleBtn-mra" onclick="switchRole('mra')" class="relative flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[10px]">
+        <span class="text-base">🔔</span><span>MRA</span>
+        <span id="badgeMraMob" class="absolute top-1.5 right-3 px-1.5 rounded-full bg-blue-600 text-white font-bold text-[9px]">0</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-5">
+
+    <!-- ===================================================================
+         ROLE 1: TEKNISI & FOREMAN (INPUT HEALTH CHECK, CR7 FOTO & FINAL INSP)
+         =================================================================== -->
+    <section id="view-tech" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-blue-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold uppercase">Role 1 — Teknisi & Foreman</span>
+          <h2 class="text-sm sm:text-base font-extrabold text-slate-900 mt-1">Input Servis Report, Temuan CR7 (Foto) & Final Inspection</h2>
+          <p class="text-xs text-slate-500">Item CR7 yang ditandai butuh Part akan otomatis masuk ke antrean <strong>Partman</strong> untuk cek stok & harga.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="createNewVehicleReport()" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold">
+            + Buat PKB Baru
+          </button>
+          <button type="button" onclick="finishTechInspection()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
+            ✓ Selesai Inspeksi & Kirim ke Partman/SA
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Left: Unit Info, Health Check & Final Inspection -->
+        <div class="space-y-5">
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-blue-100 shadow-sm space-y-3 text-xs">
+            <h3 class="font-extrabold text-sm text-blue-950 border-b border-blue-50 pb-2">A. Identitas Unit & Petugas</h3>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="editPlate" class="block font-semibold text-slate-600 mb-1">No. Polisi</label>
+                <input type="text" id="editPlate" oninput="saveQuickEdits()" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold text-slate-900 uppercase">
+              </div>
+              <div>
+                <label for="editPkbCode" class="block font-semibold text-slate-600 mb-1">No. PKB</label>
+                <input type="text" id="editPkbCode" oninput="saveQuickEdits()" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-slate-900">
+              </div>
+              <div class="col-span-2">
+                <label for="editVin" class="block font-semibold text-slate-600 mb-1">No. Rangka (VIN — Penting untuk Partman)</label>
+                <input type="text" id="editVin" oninput="saveQuickEdits()" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-slate-900 uppercase">
+              </div>
+              <div>
+                <label for="editCustomer" class="block font-semibold text-slate-600 mb-1">Nama Pelanggan</label>
+                <input type="text" id="editCustomer" oninput="saveQuickEdits()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-slate-900">
+              </div>
+              <div>
+                <label for="editPhone" class="block font-semibold text-slate-600 mb-1">No. WhatsApp</label>
+                <input type="text" id="editPhone" oninput="saveQuickEdits()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-slate-900">
+              </div>
+              <div>
+                <label for="editModel" class="block font-semibold text-slate-600 mb-1">Model Mobil</label>
+                <input type="text" id="editModel" oninput="saveQuickEdits()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-slate-900">
+              </div>
+              <div>
+                <label for="editStage" class="block font-semibold text-slate-600 mb-1">Jenis Servis</label>
+                <input type="text" id="editStage" oninput="saveQuickEdits()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-slate-900">
+              </div>
+              <div>
+                <label for="editTech" class="block font-semibold text-slate-600 mb-1">Kode Teknisi</label>
+                <select id="editTech" onchange="saveQuickEdits()" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 font-semibold text-slate-900 bg-white"></select>
+              </div>
+              <div>
+                <label for="editQi" class="block font-semibold text-slate-600 mb-1">Kode Foreman</label>
+                <select id="editQi" onchange="saveQuickEdits()" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 font-semibold text-slate-900 bg-white"></select>
+              </div>
+              <div class="col-span-2">
+                <label for="editSa" class="block font-semibold text-slate-600 mb-1">Kode Service Advisor (SA)</label>
+                <select id="editSa" onchange="saveQuickEdits()" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 font-semibold text-slate-900 bg-white"></select>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-blue-100 shadow-sm space-y-3 text-xs">
+            <h3 class="font-extrabold text-sm text-blue-950 border-b border-blue-50 pb-2">B. Hasil Ukur Health Check (9 Titik)</h3>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="hcBrakeFront" class="block font-semibold text-slate-600 mb-1">Kampas Rem Depan (mm)</label>
+                <input type="number" step="0.5" id="hcBrakeFront" oninput="saveQuickEdits()" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold text-slate-900">
+              </div>
+              <div>
+                <label for="hcBrakeRear" class="block font-semibold text-slate-600 mb-1">Kampas Rem Belakang (mm)</label>
+                <input type="number" step="0.5" id="hcBrakeRear" oninput="saveQuickEdits()" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold text-slate-900">
+              </div>
+              <div>
+                <label for="hcRunOut" class="block font-semibold text-slate-600 mb-1">Run Out Disc Rotor</label>
+                <input type="text" id="hcRunOut" oninput="saveQuickEdits()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-slate-900">
+              </div>
+              <div>
+                <label for="hcTorque" class="block font-semibold text-slate-600 mb-1">Momen Baut Roda</label>
+                <input type="text" id="hcTorque" oninput="saveQuickEdits()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-slate-900">
+              </div>
+              <div>
+                <label for="hcCcaRating" class="block font-semibold text-slate-600 mb-1">Battery Rating CCA</label>
+                <input type="number" id="hcCcaRating" oninput="saveQuickEdits()" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold text-slate-900">
+              </div>
+              <div>
+                <label for="hcCcaMeasured" class="block font-semibold text-slate-600 mb-1">Battery Measured CCA</label>
+                <input type="number" id="hcCcaMeasured" oninput="saveQuickEdits()" class="w-full rounded-xl border border-slate-300 px-3 py-2 font-bold text-slate-900">
+              </div>
+            </div>
+            <div class="pt-2 border-t border-slate-100 space-y-2">
+              <span class="font-bold text-slate-700 block">Status Health Check (Ketuk untuk OK / Not OK):</span>
+              <div id="hcStatusTogglesGrid" class="grid grid-cols-2 gap-2"></div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-blue-100 shadow-sm space-y-3 text-xs">
+            <h3 class="font-extrabold text-sm text-blue-950 border-b border-blue-50 pb-2">C. Final Inspection Foreman (9 Item)</h3>
+            <div id="finalInspectionEditorGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Right: Input Temuan CR7 + Foto + Kirim ke Partman -->
+        <div class="space-y-5">
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-blue-100 shadow-sm space-y-3.5 text-xs">
+            <div class="border-b border-blue-50 pb-2">
+              <h3 class="font-extrabold text-sm text-blue-950">D. Input Temuan CR7, Tanggal Urgensi & Foto Bukti</h3>
+              <p class="text-[11px] text-slate-500">Teknisi/Foreman cukup isi temuan, foto, urgensi, dan centang jika butuh cek Partman (harga part diisi oleh Partman).</p>
+            </div>
+
+            <div class="space-y-3 bg-blue-50/50 p-4 rounded-2xl border border-blue-100">
+              <div>
+                <label for="newCr7Finding" class="block font-semibold text-slate-700 mb-1">Temuan Teknis di Kendaraan</label>
+                <input type="text" id="newCr7Finding" placeholder="Contoh: Kampas rem belakang tipis / Wiper getas" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-slate-900 bg-white">
+              </div>
+              <div>
+                <label for="newCr7Component" class="block font-semibold text-slate-700 mb-1">Saran Pekerjaan / Part yang Dibutuhkan</label>
+                <input type="text" id="newCr7Component" placeholder="Contoh: Ganti Kampas Rem Belakang Set / Rematching" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-slate-900 bg-white">
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="newCr7Priority" class="block font-semibold text-slate-700 mb-1">Tingkat Urgensi</label>
+                  <select id="newCr7Priority" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-slate-900 bg-white">
+                    <option value="Mendesak">Mendesak (Segera)</option>
+                    <option value="Tinggi">Prioritas Tinggi</option>
+                    <option value="Sedang">Prioritas Sedang</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="newCr7TargetDate" class="block font-semibold text-slate-700 mb-1">Tanggal Urgensi Perbaikan (Basis MRA)</label>
+                  <input type="date" id="newCr7TargetDate" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-slate-900 bg-white">
+                </div>
+              </div>
+
+              <!-- Toggle: Needs Partman Check? -->
+              <div class="bg-white p-3 rounded-xl border border-blue-200 flex items-center justify-between gap-3">
+                <div>
+                  <label for="newCr7NeedsPart" class="font-bold text-blue-950 block cursor-pointer">Membutuhkan Estimasi Harga & Cek Stok Partman?</label>
+                  <span class="text-[11px] text-slate-500">Jika dicentang, item ini langsung muncul di layar <strong>Role 2: Partman</strong>.</span>
+                </div>
+                <input type="checkbox" id="newCr7NeedsPart" checked class="w-5 h-5 accent-blue-700 cursor-pointer shrink-0">
+              </div>
+
+              <!-- Photo Upload -->
+              <div class="bg-white p-3 rounded-xl border border-blue-200 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <label for="cr7PhotoInput" class="font-bold text-blue-950">Foto Bukti Temuan (Kamera HP / Galeri)</label>
+                  <div class="flex items-center gap-1">
+                    <button type="button" onclick="useSamplePhotoPreset('disc')" class="px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[10px] font-semibold text-blue-800">Contoh Disc</button>
+                    <button type="button" onclick="useSamplePhotoPreset('oil')" class="px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[10px] font-semibold text-blue-800">Contoh Oli</button>
+                    <button type="button" onclick="useSamplePhotoPreset('wiper')" class="px-2 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-[10px] font-semibold text-blue-800">Contoh Wiper</button>
+                  </div>
+                </div>
+                <input type="file" id="cr7PhotoInput" accept="image/*" capture="environment" onchange="handleCr7PhotoSelect(this)" class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-700 file:text-white hover:file:bg-blue-800 cursor-pointer">
+                <div id="newCr7PhotoPreviewWrap" class="hidden pt-1 flex items-center gap-3">
+                  <img id="newCr7PhotoPreview" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Preview Foto" class="w-16 h-16 rounded-lg object-cover border border-blue-200">
+                  <div class="flex-1 text-[11px]">
+                    <span class="font-semibold text-emerald-700 block">✓ Foto siap masuk ke Raport & Partman</span>
+                    <button type="button" onclick="clearPendingCr7Photo()" class="text-rose-600 font-semibold hover:underline">Hapus Foto</button>
+                  </div>
+                </div>
+              </div>
+
+              <button type="button" onclick="addCr7FromTech()" class="w-full py-2.5 px-4 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs transition shadow-sm">
+                + Simpan Temuan CR7 & Kirim ke Antrean
+              </button>
+            </div>
+
+            <div class="space-y-2 pt-2">
+              <span class="font-bold text-slate-800 block">Temuan CR7 Tercatat pada PKB Ini (<span id="editorCr7Count">0</span>):</span>
+              <div id="editorCr7List" class="space-y-2"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         ROLE 2: PARTMAN (FEEDBACK HARGA PART & KETERSEDIAAN STOK)
+         =================================================================== -->
+    <section id="view-partman" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-blue-100 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-blue-50 pb-3">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-bold uppercase">Role 2 — Partman / Gudang Part</span>
+            <h2 class="text-base font-extrabold text-slate-900 mt-1">Antrean Estimasi Harga & Pengecekan Ketersediaan Part CR7</h2>
+            <p class="text-xs text-slate-500">Item CR7 dari Teknisi/Foreman yang membutuhkan suku cadang muncul otomatis di sini. Lengkapi harga & stok agar SA dapat langsung mengomunikasikannya ke pelanggan.</p>
+          </div>
+          <button type="button" onclick="syncAllToSpreadsheet(false)" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-sm shrink-0">
+            ☁ Simpan Feedback Partman
+          </button>
+        </div>
+
+        <!-- Partman KPI & Filters -->
+        <div class="grid grid-cols-3 gap-3 text-xs">
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+            <span class="text-amber-900 font-semibold block">Menunggu Feedback</span>
+            <strong id="pmKpiPending" class="text-xl font-extrabold text-amber-800">0</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+            <span class="text-emerald-900 font-semibold block">Selesai / Siap di SA</span>
+            <strong id="pmKpiDone" class="text-xl font-extrabold text-emerald-700">0</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
+            <span class="text-blue-900 font-semibold block">Total Permintaan Part</span>
+            <strong id="pmKpiTotal" class="text-xl font-extrabold text-blue-900">0</strong>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="partmanFilterStatus" onchange="renderPartmanView()" aria-label="Filter Status Partman" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 bg-white">
+              <option value="ALL">Semua Permintaan Part</option>
+              <option value="PENDING">Menunggu Feedback Partman</option>
+              <option value="DONE">Sudah Diisi (Siap di SA)</option>
+            </select>
+            <input type="text" id="partmanSearchInput" oninput="renderPartmanView()" placeholder="Cari Nopol / VIN / Nama Part..." class="rounded-xl border border-slate-300 px-3.5 py-2 text-xs text-slate-900 bg-white sm:w-64">
+          </div>
+          <span id="partmanCountLabel" class="text-xs font-bold text-blue-800">0 item</span>
+        </div>
+      </div>
+
+      <div id="partmanQueueContainer" class="space-y-3"></div>
+    </section>
+
+    <!-- ===================================================================
+         ROLE 3: SERVICE ADVISOR (FINAL PROGRESS, JASA/SUBLET & E-RAPORT WA)
+         =================================================================== -->
+    <section id="view-sa" class="space-y-4">
+      <!-- Workflow Progress Tracker Bar (Teknisi -> Partman -> SA -> Pelanggan) -->
+      <div class="bg-white rounded-2xl p-4 border border-blue-100 shadow-sm space-y-3 no-print">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold uppercase">Role 3 — Service Advisor (Final Progress & Komunikasi Pelanggan)</span>
+            <h2 class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">E-Service Raport & CR7 (Paperless PDF & WhatsApp)</h2>
+          </div>
+          <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+            <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-sm">
+              🖨️ Cetak / Paperless PDF
+            </button>
+            <button type="button" onclick="openWaModal()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
+              📲 Kirim E-Raport via WA
+            </button>
+          </div>
+        </div>
+
+        <!-- Live 4-Stage Status Stepper for Active PKB -->
+        <div id="saProgressStepper" class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-slate-100 text-[11px]"></div>
+
+        <!-- SA Quick Input Jasa & Sublet for CR7 Items (Part Price Auto-Filled from Partman) -->
+        <div id="saPricingPanel" class="bg-blue-50/50 rounded-xl p-3.5 border border-blue-100 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-blue-950">Finalisasi Estimasi SA (Harga Part otomatis dari Partman — SA lengkapi Jasa & Sublet):</span>
+            <button type="button" onclick="syncAllToSpreadsheet(false)" class="px-3 py-1 rounded-lg bg-blue-700 text-white text-[11px] font-bold">Simpan Estimasi SA</button>
+          </div>
+          <div id="saCr7PricingList" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- OFFICIAL 1-PAGE PAPERLESS PDF REPORT SHEET -->
+      <div id="officialReportSheet" class="sheet-paper rounded-2xl border border-blue-100 p-5 sm:p-8 max-w-4xl mx-auto space-y-4">
+
+        <!-- Dealer Header -->
+        <div class="flex items-center justify-between border-b-2 border-blue-900 pb-3">
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-full border-2 border-blue-800 flex items-center justify-center text-blue-800 font-black text-[9px]">
+              TOYOTA
+            </div>
+            <div>
+              <div class="text-[10px] font-extrabold tracking-widest text-blue-900 uppercase leading-tight">E-SERVICE RAPORT & CR7</div>
+              <div class="text-[9px] font-semibold tracking-wider text-slate-500 uppercase">PAPERLESS DIGITAL REPORT • TRANSPARENCY GUARANTEED</div>
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="text-sm sm:text-base font-black tracking-tight text-blue-900 italic">NASMOCO <span class="text-blue-600">PURWOKERTO</span></div>
+            <div class="text-[10px] text-slate-500">Jl. Gerilya Timur No. 56, Purwokerto • Telp (0281) 634436</div>
+          </div>
+        </div>
+
+        <!-- Title + PKB/VIN + Plate + QR Seal -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex-1 min-w-[220px]">
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight">Health Check & Final Inspection</h2>
+            <div class="text-xs font-mono text-slate-500 mt-0.5 flex flex-wrap items-center gap-2">
+              <span id="repPkbNo">PKB 1171259</span>
+              <span>•</span>
+              <span id="repVinNo">-</span>
+              <span>•</span>
+              <span id="repCustomerInline" class="font-sans font-semibold text-slate-700">-</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="text-right">
+              <div id="repPlateBig" class="text-xl sm:text-2xl font-black tracking-wider text-blue-950">-</div>
+              <div id="repModelSmall" class="text-[11px] font-semibold text-slate-500">-</div>
+            </div>
+            <div class="p-1.5 rounded-xl border border-blue-200 bg-blue-50/40 text-center shrink-0">
+              <div id="repQrSvgContainer" class="w-12 h-12 mx-auto"></div>
+              <div class="text-[8px] font-extrabold text-blue-900 mt-0.5">VERIFIED</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3-Column Metadata -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-blue-50/50 border border-blue-100 rounded-xl p-3 text-xs">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">TEKNISI / FOREMAN</span>
+            <strong id="repTechName" class="text-slate-900 text-xs sm:text-sm">-</strong>
+          </div>
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">SERVICE ADVISOR</span>
+            <strong id="repSaName" class="text-slate-900 text-xs sm:text-sm">-</strong>
+          </div>
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">JENIS SERVIS</span>
+            <strong id="repServiceType" class="text-blue-900 text-xs sm:text-sm">-</strong>
+          </div>
+        </div>
+
+        <!-- Predictive Component Health Gauges -->
+        <div id="repPredictiveGauges" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 avoid-break"></div>
+
+        <!-- Health Check 9 Items -->
+        <div class="space-y-2 avoid-break">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-blue-900 border-b border-blue-100 pb-1">Health Check (9 Titik Standar Toyota)</h3>
+          <div id="repHealthCheckGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2"></div>
+        </div>
+
+        <!-- Temuan Lain & Saran (CR7) -->
+        <div class="space-y-2 avoid-break">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-blue-100 pb-1.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-blue-900">Temuan Lain & Saran (CR7)</h3>
+            <span id="repCr7GrandTotalBadge" class="text-[11px] font-extrabold text-blue-800 bg-blue-50 px-2.5 py-0.5 rounded-lg border border-blue-200">Total Estimasi: Rp 0</span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                  <th class="py-2 pr-2 w-7">NO</th>
+                  <th class="py-2 px-2">TEMUAN & URGENSI</th>
+                  <th class="py-2 px-2">SARAN</th>
+                  <th class="py-2 px-2">ESTIMASI (JASA / PART / SUBLET)</th>
+                  <th class="py-2 pl-2 text-right">STOK PARTMAN</th>
+                </tr>
+              </thead>
+              <tbody id="repCr7TableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Lampiran Foto Temuan -->
+        <div class="space-y-2 avoid-break">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-blue-900 border-b border-blue-100 pb-1">Lampiran Foto Temuan (Klik untuk Memperbesar)</h3>
+          <div id="repPhotoAttachments" class="flex flex-wrap gap-3 pt-1"></div>
+        </div>
+
+        <!-- Final Inspection -->
+        <div class="space-y-2 avoid-break">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-blue-900 border-b border-blue-100 pb-1">Final Inspection</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-0">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead><tr class="border-b border-slate-200 text-[10px] font-bold uppercase text-slate-400"><th class="py-1.5">ITEM</th><th class="py-1.5 text-right w-16">HASIL</th></tr></thead>
+              <tbody id="repFinalInspLeft" class="divide-y divide-slate-100"></tbody>
+            </table>
+            <table class="w-full text-left border-collapse text-xs">
+              <thead><tr class="border-b border-slate-200 text-[10px] font-bold uppercase text-slate-400"><th class="py-1.5">ITEM</th><th class="py-1.5 text-right w-16">HASIL</th></tr></thead>
+              <tbody id="repFinalInspRight" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 3-Column Official Signature Block (Teknisi, Foreman, Service Advisor) -->
+        <div class="grid grid-cols-3 gap-4 pt-5 border-t border-slate-200 text-center avoid-break">
+          <div class="space-y-1.5">
+            <div id="repTimeTech" class="text-[10px] text-slate-400 font-medium">-</div>
+            <div class="border-b border-slate-400 h-10"></div>
+            <div><div id="repSignTech" class="text-xs font-bold text-slate-900">-</div><div class="text-[10px] text-slate-500">Teknisi</div></div>
+          </div>
+          <div class="space-y-1.5">
+            <div id="repTimeQi" class="text-[10px] text-slate-400 font-medium">-</div>
+            <div class="border-b border-slate-400 h-10"></div>
+            <div><div id="repSignQi" class="text-xs font-bold text-slate-900">-</div><div class="text-[10px] text-slate-500">Foreman</div></div>
+          </div>
+          <div class="space-y-1.5">
+            <div id="repTimeSa" class="text-[10px] text-slate-400 font-medium">-</div>
+            <div class="border-b border-slate-400 h-10"></div>
+            <div><div id="repSignSa" class="text-xs font-bold text-slate-900">-</div><div class="text-[10px] text-slate-500">Service Advisor</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         ROLE 4: REMINDER SA / MRA (UNDANGAN PERBAIKAN SESUAI TANGGAL URGENSI)
+         =================================================================== -->
+    <section id="view-mra" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-blue-100 shadow-sm space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-blue-50 pb-3">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold uppercase">Role 4 — Reminder SA / MRA</span>
+            <h2 class="text-base font-extrabold text-slate-900 mt-1">Basis Reminder Undangan Perbaikan CR7 (Sesuai Tanggal Urgensi)</h2>
+            <p class="text-xs text-slate-500">Data CR7, harga Partman, dan estimasi Jasa/Sublet SA sudah siap pakai—SA/MRA tinggal mengundang pelanggan sesuai tanggal urgensi.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="exportMraToExcel()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">
+              📊 Download Excel (.xlsx)
+            </button>
+            <button type="button" onclick="syncAllToSpreadsheet(false)" class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-sm">
+              ☁ Simpan Status MRA
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 KPI Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div class="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-100">
+            <span class="text-blue-900 font-semibold block">Total Antrean CR7</span>
+            <strong id="mraKpiTotal" class="text-xl font-extrabold text-blue-950 mt-0.5 block">0</strong>
+            <span id="mraKpiPending" class="text-[11px] text-blue-700 font-semibold">0 Belum Diundang</span>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-white border border-slate-200">
+            <span class="text-slate-500 font-semibold block">Sudah Reminder WA/Telp</span>
+            <strong id="mraKpiContacted" class="text-xl font-extrabold text-slate-900 mt-0.5 block">0</strong>
+            <span class="text-[11px] text-slate-500">Menunggu konfirmasi datang</span>
+          </div>
+          <div class="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200">
+            <span class="text-emerald-900 font-semibold block">Berhasil Booking</span>
+            <strong id="mraKpiBooked" class="text-xl font-extrabold text-emerald-700 mt-0.5 block">0</strong>
+            <span class="text-[11px] text-emerald-700">Terjadwal masuk stall</span>
+          </div>
+          <div class="p-3.5 rounded-2xl brand-gradient text-white">
+            <span class="text-blue-100 font-semibold block">Potensi Revenue CR7</span>
+            <strong id="mraKpiRevenue" class="text-lg font-extrabold text-white mt-0.5 block">Rp 0</strong>
+            <span id="mraKpiBookedRev" class="text-[11px] text-blue-100">Booked: Rp 0</span>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="bg-blue-50/40 p-3 rounded-xl border border-blue-100 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="mraFilterStatus" onchange="renderMraView()" aria-label="Filter Status MRA" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 bg-white">
+              <option value="ALL">Semua Status Reminder</option>
+              <option value="Belum Dihubungi">Belum Dihubungi</option>
+              <option value="Sudah Reminder WA/Telp">Sudah Reminder WA/Telp</option>
+              <option value="Berhasil Booking Service">Berhasil Booking Service</option>
+              <option value="Minta Hubungi Ulang">Minta Hubungi Ulang</option>
+            </select>
+            <select id="mraFilterPriority" onchange="renderMraView()" aria-label="Filter Urgensi" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 bg-white">
+              <option value="ALL">Semua Urgensi</option>
+              <option value="Mendesak">Mendesak</option>
+              <option value="Tinggi">Tinggi</option>
+              <option value="Sedang">Sedang</option>
+            </select>
+            <select id="mraFilterDue" onchange="renderMraView()" aria-label="Filter Jatuh Tempo Urgensi" class="rounded-xl border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 bg-white">
+              <option value="ALL">Semua Tanggal Urgensi</option>
+              <option value="OVERDUE">Lewat Tanggal Urgensi (Overdue)</option>
+              <option value="NEXT7">Urgensi ≤ 7 Hari</option>
+              <option value="NEXT30">Urgensi ≤ 30 Hari</option>
+            </select>
+            <button type="button" onclick="resetMraFilters()" class="px-3 py-2 rounded-xl border border-blue-200 bg-white hover:bg-blue-50 text-blue-800 text-xs font-bold">
+              Reset Filter
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <input type="text" id="mraSearchInput" oninput="renderMraView()" placeholder="Cari Nopol / Pelanggan / Temuan..." class="rounded-xl border border-slate-300 px-3.5 py-2 text-xs text-slate-900 bg-white w-full md:w-60">
+            <span id="mraResultCount" class="text-[11px] font-bold text-blue-800 whitespace-nowrap">0 hasil</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="mraQueueContainer" class="space-y-3"></div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // HARDCODED CLOUD DATABASE URL — NASMOCO PURWOKERTO
+    // =========================================================================
+    var gasWebAppUrl = 'https://script.google.com/macros/s/AKfycbxPAs5sKql6mg0S99z4O3IyUgAa5tcrs-ELZacckeyA0fZfeJWzh1oVrAtjTxpsrGuI/exec';
+    var STORAGE_KEY = 'nasmoco_purwokerto_4role_real_v8';
+    var SA_LIST = [
+      { code: 'AAN', name: 'AAN TOFIQOH' },
+      { code: 'ABR', name: 'ABRORI' },
+      { code: 'AFT', name: 'AFIT PRIBADI' },
+      { code: 'BYU', name: 'BAYU' },
+      { code: 'CDR', name: 'MUHAMAD CHANDRA P' },
+      { code: 'FBI', name: 'FEBIAN ARIF Y.W.' },
+      { code: 'FIN', name: 'FINANCE NRM' },
+      { code: 'JPL', name: 'JOKO PUJI LEKSONO' },
+      { code: 'NGA', name: 'NGADIMAN' },
+      { code: 'PIM', name: 'PUNGGUNG IDHAM MAULA' },
+      { code: 'RND', name: 'RANDY EKO W' },
+      { code: 'TAP', name: 'TABU AJI PRASETYA' }
+    ];
+
+    var TECH_LIST = [
+      { code: 'ADR', name: 'ANDRI SETYAWAN' },
+      { code: 'ALI', name: 'ALI BACHTIAR' },
+      { code: 'ANG', name: 'ANGGA ADHI P' },
+      { code: 'ARF', name: 'ARIEF WIDIANTO' },
+      { code: 'CHY', name: 'CAHYO WAHYUDI' },
+      { code: 'DUL', name: 'DUL HALIM' },
+      { code: 'FKY', name: 'FICKY AGUNG JAT' },
+      { code: 'GLH', name: 'GALIH PRATAMA' },
+      { code: 'KSW', name: 'KISWOYO' },
+      { code: 'KUN', name: 'KURNIAWAN SETYA' },
+      { code: 'NGD', name: 'NGADIMAN' },
+      { code: 'PYG', name: 'ARI PRAYOGI' },
+      { code: 'SFY', name: 'SOFYAN ANANG K' },
+      { code: 'SHR', name: 'MUHAMAD SAHROI' },
+      { code: 'SUR', name: 'SURYANTO' },
+      { code: 'TRI', name: 'TRI PRAMONO' }
+    ];
+
+    var FOREMAN_LIST = [
+      { code: 'JHD', name: 'JAHIDIN' },
+      { code: 'SIS', name: 'SISWANTO' },
+      { code: 'SLM', name: 'SOLEMAN' }
+    ];
+
+    function populateStaffDropdowns() {
+      function fill(elId, list) {
+        var el = document.getElementById(elId);
+        if (!el || el.options.length > 0) return;
+        var htmlOpts = '';
+        for (var i = 0; i < list.length; i++) {
+          var label = list[i].code + ' - ' + list[i].name;
+          htmlOpts += '<option value="' + escapeHtml(label) + '">' + escapeHtml(label) + '</option>';
+        }
+        el.innerHTML = htmlOpts;
+      }
+      fill('editSa', SA_LIST);
+      fill('editTech', TECH_LIST);
+      fill('editQi', FOREMAN_LIST);
+    }
+
+    function setSelectValueSafe(elId, val) {
+      var el = document.getElementById(elId);
+      if (!el) return;
+      for (var i = 0; i < el.options.length; i++) {
+        if (el.options[i].value === val || el.options[i].value.indexOf(val) !== -1) {
+          el.selectedIndex = i;
+          return;
+        }
+      }
+      if (val) {
+        var opt = document.createElement('option');
+        opt.value = val; opt.textContent = val;
+        el.appendChild(opt);
+        el.value = val;
+      }
+    }
+
+    var activeRole = 'sa';
+    var activeVehicleId = '';
+    var pendingCr7PhotoDataUrl = '';
+
+    var HC_ICONS = {
+      brakeFluid: '<svg viewBox="0 0 40 40" class="w-8 h-8 text-blue-800 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="10" y="13" width="20" height="16" rx="3"/><path d="M15 13V9h10v4M13 21h14M16 17h8"/><circle cx="20" cy="25" r="1.5" fill="currentColor"/></svg>',
+      brakeFront: '<svg viewBox="0 0 40 40" class="w-8 h-8 text-blue-800 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="12" width="14" height="16" rx="3"/><path d="M21 15h8a4 4 0 0 1 0 10h-8"/><line x1="12" y1="16" x2="12" y2="24"/><line x1="16" y1="16" x2="16" y2="24"/></svg>',
+      brakeRear: '<svg viewBox="0 0 40 40" class="w-8 h-8 text-blue-800 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="20" cy="20" r="12"/><circle cx="20" cy="20" r="5"/><path d="M20 8v4M20 28v4M8 20h4M28 20h4"/></svg>',
+      discRotor: '<svg viewBox="0 0 40 40" class="w-8 h-8 text-blue-800 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="6"/><circle cx="20" cy="20" r="2" fill="currentColor"/></svg>',
+      tire: '<svg viewBox="0 0 40 40" class="w-8 h-8 text-blue-800 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="6" width="16" height="28" rx="5"/><path d="M13 11h8M13 16h8M13 21h8M13 26h8M25 14h5v12h-5"/></svg>',
+      torque: '<svg viewBox="0 0 40 40" class="w-8 h-8 text-blue-800 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="14" cy="20" r="8"/><circle cx="14" cy="20" r="3"/><path d="M21 17l13-6 2 4-13 6"/></svg>',
+      vbelt: '<svg viewBox="0 0 40 40" class="w-8 h-8 text-blue-800 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="13" cy="25" r="6"/><circle cx="27" cy="14" r="5"/><path d="M10 20L23 10M18 29l13-11"/></svg>',
+      radiator: '<svg viewBox="0 0 40 40" class="w-8 h-8 text-blue-800 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="8" y="12" width="24" height="18" rx="2"/><path d="M15 12V8h10v4M13 16v10M18 16v10M23 16v10M27 16v10"/></svg>',
+      battery: '<svg viewBox="0 0 40 40" class="w-8 h-8 text-blue-800 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="13" width="26" height="18" rx="2"/><path d="M12 13V9h4v4M24 13V9h4v4M12 22h4M14 20v4M24 22h4"/></svg>'
+    };
+
+    function createSamplePhotoSvg(title, subtitle, tagColor) {
+      var svg =
+        '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360">' +
+          '<rect width="480" height="360" fill="#0b1f4d"/>' +
+          '<rect x="16" y="16" width="448" height="328" rx="14" fill="#1355a6" stroke="#93c5fd" stroke-width="2"/>' +
+          '<circle cx="240" cy="155" r="66" fill="#0f172a" stroke="' + tagColor + '" stroke-width="5"/>' +
+          '<text x="240" y="162" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-size="18" font-weight="bold">FOTO CR7</text>' +
+          '<rect x="36" y="34" width="188" height="28" rx="6" fill="' + tagColor + '"/>' +
+          '<text x="130" y="53" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-size="11" font-weight="bold">NASMOCO PURWOKERTO</text>' +
+          '<text x="240" y="275" text-anchor="middle" fill="#ffffff" font-family="Inter, sans-serif" font-size="18" font-weight="bold">' + title + '</text>' +
+          '<text x="240" y="302" text-anchor="middle" fill="#dbeafe" font-family="Inter, sans-serif" font-size="13">' + subtitle + '</text>' +
+        '</svg>';
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    var SAMPLE_PHOTOS = {
+      disc: createSamplePhotoSvg('Disc Brake Karat', 'Disarankan Rematching Piringan', '#f59e0b'),
+      oil: createSamplePhotoSvg('Kerak Oli Mesin', 'Terlihat Endapan di Tutup Oli', '#ef4444'),
+      wiper: createSamplePhotoSvg('Karet Wiper Depan Getas', 'Sapuan Kaca Bergaris — Ganti 2 pcs', '#2563eb')
+    };
+
+    function generateVerificationQrSvg(seedText) {
+      var hash = 2166136261;
+      for (var i = 0; i < seedText.length; i++) { hash ^= seedText.charCodeAt(i); hash = Math.imul(hash, 16777619); }
+      var size = 15, rects = '';
+      function drawFinder(ox, oy) {
+        var out = '';
+        for (var y = 0; y < 5; y++) for (var x = 0; x < 5; x++) {
+          if (x === 0 || x === 4 || y === 0 || y === 4 || (x === 2 && y === 2)) {
+            out += '<rect x="' + (ox + x) + '" y="' + (oy + y) + '" width="1" height="1" fill="#0b1f4d"/>';
+          }
+        }
+        return out;
+      }
+      rects += drawFinder(0, 0) + drawFinder(size - 5, 0) + drawFinder(0, size - 5);
+      for (var r = 0; r < size; r++) for (var c = 0; c < size; c++) {
+        if ((r < 6 && c < 6) || (r < 6 && c >= size - 6) || (r >= size - 6 && c < 6)) continue;
+        hash = Math.imul(hash ^ (r * 31 + c * 17), 16777619);
+        if ((hash >>> 0) % 2 === 0) rects += '<rect x="' + c + '" y="' + r + '" width="1" height="1" fill="#1355a6"/>';
+      }
+      return '<svg viewBox="0 0 ' + size + ' ' + size + '" class="w-full h-full" xmlns="http://www.w3.org/2000/svg"><rect width="' + size + '" height="' + size + '" fill="#ffffff"/>' + rects + '</svg>';
+    }
+
+    function formatRupiah(num) { return 'Rp ' + (Number(num) || 0).toLocaleString('id-ID'); }
+    function getCr7ItemTotalCost(cr) { return (Number(cr.costJasa) || 0) + (Number(cr.costPart) || 0) + (Number(cr.costSublet) || 0); }
+
+    function getInitialVehiclesData() { return []; }
+
+    var vehiclesData = [];
+
+    function loadState() {
+      try {
+        var saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          var parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) { vehiclesData = parsed; return; }
+        }
+      } catch (e) {}
+      vehiclesData = getInitialVehiclesData();
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(vehiclesData)); } catch (e) {}
+    }
+
+    function getActiveVehicle() {
+      for (var i = 0; i < vehiclesData.length; i++) {
+        if (vehiclesData[i].id === activeVehicleId) return vehiclesData[i];
+      }
+      return vehiclesData[0];
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+
+    function showToast(msg, type) {
+      var container = document.getElementById('toastContainer');
+      if (!container) return;
+      var bg = type === 'success' ? 'bg-emerald-700 border-emerald-500' : (type === 'warn' ? 'bg-amber-600 border-amber-400' : 'bg-blue-800 border-blue-600');
+      var el = document.createElement('div');
+      el.className = 'pointer-events-auto text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg border flex items-center justify-between gap-2 ' + bg;
+      el.innerHTML = '<span>' + escapeHtml(msg) + '</span><button type="button" class="font-bold">✕</button>';
+      el.querySelector('button').onclick = function() { if (el.parentNode) el.parentNode.removeChild(el); };
+      container.appendChild(el);
+      setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 3200);
+    }
+
+    // =========================================================================
+    // 4-ROLE NAVIGATION & CUSTOMER MODE
+    // =========================================================================
+    function switchRole(role) {
+      activeRole = role;
+      var roles = ['tech', 'partman', 'sa', 'mra'];
+      for (var i = 0; i < roles.length; i++) {
+        var r = roles[i];
+        var sec = document.getElementById('view-' + r);
+        var btn = document.getElementById('roleBtn-' + r);
+        var mob = document.getElementById('mobRoleBtn-' + r);
+        if (sec) { if (r === role) sec.classList.remove('hidden'); else sec.classList.add('hidden'); }
+        if (btn) {
+          btn.className = (r === role)
+            ? 'px-3.5 py-2 rounded-xl text-xs font-bold transition bg-blue-700 text-white shadow-sm flex items-center gap-1.5'
+            : 'px-3.5 py-2 rounded-xl text-xs font-semibold transition text-slate-600 hover:text-blue-700 hover:bg-white flex items-center gap-1.5';
+        }
+        if (mob) {
+          mob.className = (r === role)
+            ? 'relative flex flex-col items-center justify-center gap-0.5 text-blue-700 font-bold text-[10px] bg-blue-50/60'
+            : 'relative flex flex-col items-center justify-center gap-0.5 text-slate-500 font-medium text-[10px]';
+        }
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      renderAll();
+    }
+
+    function selectVehicle(id) {
+      activeVehicleId = id;
+      renderAll();
+    }
+
+    // =========================================================================
+    // ROLE 1: TEKNISI & FOREMAN FUNCTIONS
+    // =========================================================================
+    function okBadgeHtml(status) {
+      return status === 'OK'
+        ? '<span class="px-2 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 font-bold text-[10px]">OK</span>'
+        : '<span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 font-bold text-[10px]">Not OK</span>';
+    }
+
+    function renderTechView() {
+      populateStaffDropdowns();
+      var v = getActiveVehicle();
+      if (!v) {
+        ['editPlate','editPkbCode','editVin','editCustomer','editPhone','editModel','editStage','hcBrakeFront','hcBrakeRear','hcRunOut','hcTorque','hcCcaRating','hcCcaMeasured'].forEach(function(id) {
+          var el = document.getElementById(id); if (el) el.value = '';
+        });
+        document.getElementById('hcStatusTogglesGrid').innerHTML = '<div class="col-span-2 text-center py-4 text-slate-400">Klik "+ Buat PKB Baru" di kanan atas untuk mulai menginput unit pertama.</div>';
+        document.getElementById('finalInspectionEditorGrid').innerHTML = '<div class="col-span-2 text-center py-4 text-slate-400">Belum ada PKB aktif.</div>';
+        document.getElementById('editorCr7Count').textContent = '0';
+        document.getElementById('editorCr7List').innerHTML = '<div class="text-center py-4 text-slate-400 bg-slate-50 rounded-xl border border-slate-200">Belum ada PKB aktif. Klik "+ Buat PKB Baru" terlebih dahulu.</div>';
+        return;
+      }
+      var hc = v.healthCheck;
+      document.getElementById('editPlate').value = v.plate;
+      document.getElementById('editPkbCode').value = v.pkbCode;
+      document.getElementById('editVin').value = v.vin;
+      document.getElementById('editCustomer').value = v.customer;
+      document.getElementById('editPhone').value = v.phone;
+      document.getElementById('editModel').value = v.model;
+      document.getElementById('editStage').value = v.serviceStage;
+      populateStaffDropdowns();
+      setSelectValueSafe('editTech', v.tech);
+      setSelectValueSafe('editQi', v.qi);
+      setSelectValueSafe('editSa', v.sa);
+
+      document.getElementById('hcBrakeFront').value = hc.brakeFrontMm;
+      document.getElementById('hcBrakeRear').value = hc.brakeRearMm;
+      document.getElementById('hcRunOut').value = hc.runOutVal;
+      document.getElementById('hcTorque').value = hc.torqueVal;
+      document.getElementById('hcCcaRating').value = hc.ccaRating;
+      document.getElementById('hcCcaMeasured').value = hc.ccaMeasured;
+
+      var tDate = document.getElementById('newCr7TargetDate');
+      if (!tDate.value) tDate.value = '2026-12-12';
+
+      var toggleDefs = [
+        { key: 'brakeFluidStatus', label: 'Minyak Rem' }, { key: 'brakeFrontStatus', label: 'Kampas Rem Depan' },
+        { key: 'brakeRearStatus', label: 'Kampas Rem Belakang' }, { key: 'runOutStatus', label: 'Run Out Disc' },
+        { key: 'tireFrLh', label: 'Ban FR-LH' }, { key: 'tireFrRh', label: 'Ban FR-RH' },
+        { key: 'tireRrLh', label: 'Ban RR-LH' }, { key: 'tireRrRh', label: 'Ban RR-RH' },
+        { key: 'torqueStatus', label: 'Momen Baut Roda' }, { key: 'vbeltStatus', label: 'V-Belt' },
+        { key: 'radiatorStatus', label: 'Tutup Radiator' }, { key: 'batteryStatus', label: 'Battery / Aki' }
+      ];
+      var hcHtml = '';
+      for (var i = 0; i < toggleDefs.length; i++) {
+        hcHtml += '<button type="button" onclick="toggleHealthCheckKey(\'' + toggleDefs[i].key + '\')" class="px-2.5 py-2 rounded-xl border border-slate-200 hover:bg-blue-50/60 flex items-center justify-between gap-2 text-left"><span class="font-medium text-slate-700 truncate">' + toggleDefs[i].label + '</span>' + okBadgeHtml(hc[toggleDefs[i].key] || 'OK') + '</button>';
+      }
+      document.getElementById('hcStatusTogglesGrid').innerHTML = hcHtml;
+
+      var fiHtml = '';
+      for (var j = 0; j < v.finalInspection.length; j++) {
+        var fi = v.finalInspection[j];
+        fiHtml += '<button type="button" onclick="toggleFinalInspectionItem(\'' + fi.id + '\')" class="px-2.5 py-2 rounded-xl border border-slate-200 hover:bg-blue-50/60 flex items-center justify-between gap-2 text-left"><span class="font-medium text-slate-700 truncate">' + escapeHtml(fi.label) + '</span>' + okBadgeHtml(fi.status) + '</button>';
+      }
+      document.getElementById('finalInspectionEditorGrid').innerHTML = fiHtml;
+
+      document.getElementById('editorCr7Count').textContent = v.cr7Items.length;
+      var crHtml = '';
+      for (var c = 0; c < v.cr7Items.length; c++) {
+        var cr = v.cr7Items[c];
+        var pmTag = cr.needsPart
+          ? (cr.partmanStatus === 'DONE'
+            ? '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">✓ Partman Selesai (' + formatRupiah(cr.costPart) + ')</span>'
+            : '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">⏳ Menunggu Cek Partman</span>')
+          : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">Jasa/Sublet Langsung ke SA</span>';
+
+        var thumb = cr.photoDataUrl
+          ? '<img src="' + cr.photoDataUrl + '" alt="Foto" onclick="openPhotoLightbox(\'' + cr.id + '\')" class="w-12 h-12 rounded-lg object-cover border border-blue-200 cursor-pointer shrink-0">'
+          : '<div class="w-12 h-12 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] text-slate-400 shrink-0">-</div>';
+
+        crHtml +=
+          '<div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2">' +
+            '<div class="flex items-center gap-2.5 min-w-0">' + thumb +
+              '<div class="min-w-0 space-y-0.5">' +
+                '<div class="font-bold text-slate-900 truncate">' + escapeHtml(cr.finding) + ' → ' + escapeHtml(cr.component) + '</div>' +
+                '<div class="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500"><span>Urgensi: ' + escapeHtml(cr.targetDate) + ' (' + escapeHtml(cr.priority) + ')</span>' + pmTag + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" onclick="deleteCr7Item(\'' + cr.id + '\')" class="px-2 py-1 rounded text-rose-600 hover:bg-rose-50 font-semibold text-[11px] shrink-0">Hapus</button>' +
+          '</div>';
+      }
+      document.getElementById('editorCr7List').innerHTML = crHtml || '<div class="text-center py-4 text-slate-400 bg-slate-50 rounded-xl border border-slate-200">Belum ada temuan CR7.</div>';
+    }
+
+    function saveQuickEdits() {
+      var v = getActiveVehicle();
+      if (!v) return;
+      v.plate = document.getElementById('editPlate').value.trim() || v.plate;
+      v.pkbCode = document.getElementById('editPkbCode').value.trim() || v.pkbCode;
+      v.vin = document.getElementById('editVin').value.trim() || v.vin;
+      v.customer = document.getElementById('editCustomer').value.trim() || v.customer;
+      v.phone = document.getElementById('editPhone').value.trim() || v.phone;
+      v.model = document.getElementById('editModel').value.trim() || v.model;
+      v.serviceStage = document.getElementById('editStage').value.trim() || v.serviceStage;
+      v.tech = document.getElementById('editTech').value.trim() || v.tech;
+      v.qi = document.getElementById('editQi').value.trim() || v.qi;
+      v.sa = document.getElementById('editSa').value.trim() || v.sa;
+
+      var bf = parseFloat(document.getElementById('hcBrakeFront').value);
+      var br = parseFloat(document.getElementById('hcBrakeRear').value);
+      var ccaR = parseInt(document.getElementById('hcCcaRating').value, 10);
+      var ccaM = parseInt(document.getElementById('hcCcaMeasured').value, 10);
+      if (!isNaN(bf)) v.healthCheck.brakeFrontMm = bf;
+      if (!isNaN(br)) v.healthCheck.brakeRearMm = br;
+      if (!isNaN(ccaR)) v.healthCheck.ccaRating = ccaR;
+      if (!isNaN(ccaM)) v.healthCheck.ccaMeasured = ccaM;
+      v.healthCheck.runOutVal = document.getElementById('hcRunOut').value.trim() || v.healthCheck.runOutVal;
+      v.healthCheck.torqueVal = document.getElementById('hcTorque').value.trim() || v.healthCheck.torqueVal;
+      saveState(); renderUnitSelector();
+    }
+
+    function toggleHealthCheckKey(key) {
+      var v = getActiveVehicle(); if (!v) return;
+      v.healthCheck[key] = v.healthCheck[key] === 'OK' ? 'Not OK' : 'OK';
+      saveState(); renderAll();
+    }
+
+    function toggleFinalInspectionItem(itemId) {
+      var v = getActiveVehicle(); if (!v) return;
+      for (var i = 0; i < v.finalInspection.length; i++) {
+        if (v.finalInspection[i].id === itemId) { v.finalInspection[i].status = v.finalInspection[i].status === 'OK' ? 'Not OK' : 'OK'; break; }
+      }
+      saveState(); renderAll();
+    }
+
+    function addCr7FromTech() {
+      var v = getActiveVehicle(); if (!v) return;
+      var find = document.getElementById('newCr7Finding').value.trim();
+      var comp = document.getElementById('newCr7Component').value.trim() || '-';
+      var prio = document.getElementById('newCr7Priority').value;
+      var tDate = document.getElementById('newCr7TargetDate').value || '2026-12-12';
+      var needsPart = document.getElementById('newCr7NeedsPart').checked;
+
+      if (!find) { showToast('Mohon isi Temuan Teknis terlebih dahulu!', 'warn'); return; }
+
+      v.cr7Items.push({
+        id: 'CR7-' + Math.floor(1000 + Math.random() * 9000),
+        finding: find,
+        component: comp,
+        priority: prio,
+        needsPart: needsPart,
+        partmanStatus: needsPart ? 'PENDING' : 'NOT_NEEDED',
+        partNumber: '',
+        availability: needsPart ? 'Menunggu Cek Partman' : 'Jasa Bengkel',
+        partmanNote: '',
+        targetDate: tDate,
+        costJasa: 0,
+        costPart: 0,
+        costSublet: 0,
+        customerDecision: 'Menunggu Konfirmasi',
+        mraStatus: 'Belum Dihubungi',
+        mraBookingDate: '',
+        mraNote: '',
+        photoDataUrl: pendingCr7PhotoDataUrl || ''
+      });
+
+      document.getElementById('newCr7Finding').value = '';
+      document.getElementById('newCr7Component').value = '';
+      clearPendingCr7Photo();
+      saveState(); renderAll(); syncAllToSpreadsheet(true);
+      showToast(needsPart ? 'Temuan CR7 tersimpan & otomatis masuk antrean Partman!' : 'Temuan CR7 tersimpan & siap di layar SA!', 'success');
+    }
+
+    function finishTechInspection() {
+      var v = getActiveVehicle(); if (!v) return;
+      var nowStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' +
+                   new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      v.techDone = true;
+      v.timeQi = nowStr;
+      saveState(); renderAll(); syncAllToSpreadsheet(false);
+      var hasPendingPart = v.cr7Items.some(function(c) { return c.needsPart && c.partmanStatus !== 'DONE'; });
+      if (hasPendingPart) {
+        switchRole('partman');
+        showToast('Inspeksi Teknisi/Foreman selesai! Dialihkan ke antrean Partman.', 'success');
+      } else {
+        switchRole('sa');
+        showToast('Inspeksi selesai! Data siap dikomunikasikan oleh Service Advisor.', 'success');
+      }
+    }
+
+    function deleteCr7Item(cr7Id) {
+      var v = getActiveVehicle(); if (!v) return;
+      v.cr7Items = v.cr7Items.filter(function(x) { return x.id !== cr7Id; });
+      saveState(); renderAll();
+      showToast('Item CR7 dihapus.', 'info');
+    }
+
+    function createNewVehicleReport() {
+      var code = String(1171261 + vehiclesData.length);
+      var newId = 'PKB-' + code;
+      vehiclesData.unshift({
+        id: newId, pkbCode: code,
+        vin: 'MHFJW8EM8K' + Math.floor(1000000 + Math.random() * 8999999),
+        date: '2026-12-04', plate: 'R-',
+        customer: '', phone: '08',
+        model: 'Toyota ', serviceStage: 'SBE — Servis Berkala ',
+        sa: 'AAN - AAN TOFIQOH', tech: 'ADR - ANDRI SETYAWAN', qi: 'JHD - JAHIDIN',
+        timeTech: '04 Des 2026, 10.00', timeQi: 'Menunggu QI', timeSa: 'Menunggu SA',
+        timeCust: '', customerSignature: '', techDone: false, waSent: false,
+        healthCheck: {
+          brakeFluidStatus: 'OK', brakeFluidNote: 'Level: Max-Min', brakeFrontMm: 8.5, brakeFrontStatus: 'OK',
+          brakeRearMm: 7.0, brakeRearStatus: 'OK', runOutVal: 'Maks. 0,03 mm', runOutStatus: 'OK',
+          tireFrLh: 'OK', tireFrRh: 'OK', tireRrLh: 'OK', tireRrRh: 'OK',
+          torqueVal: 'Std. 1050 kgf.cm', torqueStatus: 'OK', vbeltNote: 'Tidak retak, tegangan OK', vbeltStatus: 'OK',
+          radiatorNote: 'Tidak bocor', radiatorStatus: 'OK', ccaRating: 360, ccaMeasured: 480, batteryStatus: 'OK'
+        },
+        finalInspection: [
+          { id: 'fi1', label: 'Pelaksanaan Order Pekerjaan', status: 'OK' },
+          { id: 'fi2', label: 'Service Reminder (Audio & Sticker)', status: 'OK' },
+          { id: 'fi3', label: 'Karpet Dasar', status: 'OK' },
+          { id: 'fi4', label: 'Part Bekas', status: 'OK' },
+          { id: 'fi5', label: 'Kebersihan Kendaraan Bagian Dalam', status: 'OK' },
+          { id: 'fi6', label: 'Kelengkapan Kendaraan (STNK, Tool Kit, dll)', status: 'OK' },
+          { id: 'fi7', label: 'Posisi Kursi, Jam, Memori Radio', status: 'OK' },
+          { id: 'fi8', label: 'Pelepasan Courtesy Item', status: 'OK' },
+          { id: 'fi9', label: 'Kebersihan Kendaraan Bagian Luar', status: 'OK' }
+        ],
+        cr7Items: [], cr7Evaluation: { trustRating: 5, feedbackNote: '' }
+      });
+      activeVehicleId = newId;
+      saveState(); renderAll(); clearSignaturePad(true);
+      showToast('PKB baru ' + newId + ' siap diisi Teknisi!', 'success');
+    }
+
+    // =========================================================================
+    // ROLE 2: PARTMAN FUNCTIONS (FEEDBACK HARGA & STOK PART)
+    // =========================================================================
+    function renderPartmanView() {
+      var totalReq = 0, pendingReq = 0, doneReq = 0;
+      var filterSt = document.getElementById('partmanFilterStatus').value;
+      var q = (document.getElementById('partmanSearchInput').value || '').toLowerCase().trim();
+      var html = '';
+      var matched = 0;
+
+      for (var i = 0; i < vehiclesData.length; i++) {
+        var v = vehiclesData[i];
+        for (var j = 0; j < v.cr7Items.length; j++) {
+          var cr = v.cr7Items[j];
+          if (!cr.needsPart) continue;
+          totalReq++;
+          var isDone = cr.partmanStatus === 'DONE';
+          if (isDone) doneReq++; else pendingReq++;
+
+          if (filterSt === 'PENDING' && isDone) continue;
+          if (filterSt === 'DONE' && !isDone) continue;
+          var searchStr = (v.plate + ' ' + v.vin + ' ' + v.model + ' ' + cr.finding + ' ' + cr.component + ' ' + (cr.partNumber || '')).toLowerCase();
+          if (q && searchStr.indexOf(q) === -1) continue;
+
+          matched++;
+          var statusPill = isDone
+            ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold text-[11px]">✓ Selesai — Siap di SA</span>'
+            : '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300 font-bold text-[11px]">⏳ Menunggu Feedback Partman</span>';
+
+          var thumb = cr.photoDataUrl
+            ? '<img src="' + cr.photoDataUrl + '" alt="Foto" onclick="openPhotoLightbox(\'' + cr.id + '\')" class="w-20 h-20 rounded-xl object-cover border border-blue-100 cursor-pointer shrink-0">'
+            : '';
+
+          html +=
+            '<div class="bg-white rounded-2xl p-4 sm:p-5 border ' + (isDone ? 'border-emerald-200' : 'border-amber-300') + ' shadow-sm space-y-3">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">' +
+                '<div class="flex items-center gap-2.5">' +
+                  '<span class="px-2.5 py-1 rounded-lg bg-blue-900 text-white font-extrabold text-xs">' + escapeHtml(v.plate) + '</span>' +
+                  '<div>' +
+                    '<div class="font-bold text-sm text-slate-900">' + escapeHtml(v.model) + ' <span class="text-xs font-mono text-slate-500">(' + escapeHtml(v.vin) + ')</span></div>' +
+                    '<div class="text-[11px] text-slate-500">PKB ' + escapeHtml(v.pkbCode) + ' • Teknisi: ' + escapeHtml(v.tech) + ' • SA: ' + escapeHtml(v.sa) + '</div>' +
+                  '</div>' +
+                '</div>' +
+                statusPill +
+              '</div>' +
+
+              '<div class="flex flex-col sm:flex-row gap-3.5 items-start">' + thumb +
+                '<div class="flex-1 w-full space-y-1.5">' +
+                  '<div class="text-xs font-semibold text-slate-500">Permintaan dari Teknisi/Foreman (Urgensi: <strong class="text-blue-800">' + escapeHtml(cr.targetDate) + '</strong>):</div>' +
+                  '<div class="font-extrabold text-sm text-slate-900">' + escapeHtml(cr.finding) + ' → <span class="text-blue-700">' + escapeHtml(cr.component) + '</span></div>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100 items-end text-xs">' +
+                '<div>' +
+                  '<label class="block text-[10px] font-bold text-slate-600 mb-1">Nomor / Nama Part</label>' +
+                  '<input type="text" id="pmPartNo-' + cr.id + '" value="' + escapeHtml(cr.partNumber || '') + '" placeholder="Misal: 04465-0K360" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-slate-900 bg-white">' +
+                '</div>' +
+                '<div>' +
+                  '<label class="block text-[10px] font-bold text-slate-600 mb-1">Harga Part (Rp)</label>' +
+                  '<input type="number" min="0" step="5000" id="pmPrice-' + cr.id + '" value="' + (Number(cr.costPart) || 0) + '" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 font-bold text-blue-900 bg-white">' +
+                '</div>' +
+                '<div>' +
+                  '<label class="block text-[10px] font-bold text-slate-600 mb-1">Ketersediaan Stok</label>' +
+                  '<select id="pmStock-' + cr.id + '" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 font-semibold text-slate-900 bg-white">' +
+                    '<option value="Available" ' + (cr.availability === 'Available' ? 'selected' : '') + '>Available (Ready Stock)</option>' +
+                    '<option value="Indent (3-5 Hari)" ' + (cr.availability === 'Indent (3-5 Hari)' ? 'selected' : '') + '>Indent (3-5 Hari)</option>' +
+                    '<option value="Order Khusus" ' + (cr.availability === 'Order Khusus' ? 'selected' : '') + '>Order Khusus</option>' +
+                  '</select>' +
+                '</div>' +
+                '<button type="button" onclick="savePartmanFeedback(\'' + v.id + '\', \'' + cr.id + '\')" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm">' +
+                  '✓ Simpan & Kirim ke SA' +
+                '</button>' +
+              '</div>' +
+              '<div>' +
+                '<input type="text" id="pmNote-' + cr.id + '" value="' + escapeHtml(cr.partmanNote || '') + '" placeholder="Catatan Partman untuk SA (misal: Ready di rak B2 Purwokerto)..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] text-slate-700">' +
+              '</div>' +
+            '</div>';
+        }
+      }
+
+      document.getElementById('pmKpiPending').textContent = pendingReq;
+      document.getElementById('pmKpiDone').textContent = doneReq;
+      document.getElementById('pmKpiTotal').textContent = totalReq;
+      document.getElementById('badgePartmanDesk').textContent = pendingReq;
+      document.getElementById('badgePartmanMob').textContent = pendingReq;
+      document.getElementById('partmanCountLabel').textContent = matched + ' item';
+      document.getElementById('partmanQueueContainer').innerHTML = html || '<div class="bg-white rounded-2xl p-8 text-center text-xs text-slate-400 border border-blue-100">Tidak ada permintaan pengecekan part pada filter ini.</div>';
+    }
+
+    function savePartmanFeedback(vehId, cr7Id) {
+      var partNo = (document.getElementById('pmPartNo-' + cr7Id).value || '').trim();
+      var price = parseInt(document.getElementById('pmPrice-' + cr7Id).value, 10) || 0;
+      var stock = document.getElementById('pmStock-' + cr7Id).value;
+      var note = (document.getElementById('pmNote-' + cr7Id).value || '').trim();
+
+      for (var i = 0; i < vehiclesData.length; i++) {
+        if (vehiclesData[i].id === vehId) {
+          for (var j = 0; j < vehiclesData[i].cr7Items.length; j++) {
+            var cr = vehiclesData[i].cr7Items[j];
+            if (cr.id === cr7Id) {
+              cr.partNumber = partNo;
+              cr.costPart = price;
+              cr.availability = stock;
+              cr.partmanNote = note;
+              cr.partmanStatus = 'DONE';
+              break;
+            }
+          }
+          break;
+        }
+      }
+      saveState(); renderAll(); syncAllToSpreadsheet(true);
+      showToast('Feedback harga & stok Partman tersimpan dan langsung muncul di SA!', 'success');
+    }
+
+    // =========================================================================
+    // ROLE 3: SERVICE ADVISOR (PROGRESS TRACKER, JASA/SUBLET & E-RAPORT)
+    // =========================================================================
+    function updateSaJasaSublet(cr7Id) {
+      var v = getActiveVehicle(); if (!v) return;
+      var jasa = parseInt(document.getElementById('saJasa-' + cr7Id).value, 10) || 0;
+      var sublet = parseInt(document.getElementById('saSublet-' + cr7Id).value, 10) || 0;
+      for (var i = 0; i < v.cr7Items.length; i++) {
+        if (v.cr7Items[i].id === cr7Id) {
+          v.cr7Items[i].costJasa = jasa;
+          v.cr7Items[i].costSublet = sublet;
+          break;
+        }
+      }
+      saveState(); renderSaReportOnly(); renderMraView();
+    }
+
+    function renderSaView() {
+      var v = getActiveVehicle();
+      if (!v) {
+        document.getElementById('saProgressStepper').innerHTML = '<div class="col-span-4 p-3 rounded-xl bg-blue-50 border border-blue-200 text-blue-900 font-bold text-center">Belum ada data PKB di Google Spreadsheet. Silakan masuk ke Role 1 (Teknisi & Foreman) dan klik "+ Buat PKB Baru".</div>';
+        document.getElementById('saCr7PricingList').innerHTML = '<div class="text-xs text-slate-400 italic text-center py-2">Menunggu data PKB dari Teknisi/Foreman atau Cloud Spreadsheet...</div>';
+        document.getElementById('repPkbNo').textContent = 'PKB -';
+        document.getElementById('repVinNo').textContent = '-';
+        document.getElementById('repCustomerInline').textContent = 'Belum ada data';
+        document.getElementById('repPlateBig').textContent = '-';
+        document.getElementById('repModelSmall').textContent = '-';
+        document.getElementById('repTechName').textContent = '-';
+        document.getElementById('repSaName').textContent = '-';
+        document.getElementById('repServiceType').textContent = '-';
+        document.getElementById('repPredictiveGauges').innerHTML = '';
+        document.getElementById('repHealthCheckGrid').innerHTML = '<div class="col-span-2 text-center py-4 text-slate-400 text-xs">Belum ada data pemeriksaan.</div>';
+        document.getElementById('repCr7TableBody').innerHTML = '<tr><td colspan="5" class="py-3 text-center text-slate-400">Belum ada data CR7.</td></tr>';
+        document.getElementById('repPhotoAttachments').innerHTML = '';
+        document.getElementById('repFinalInspLeft').innerHTML = '';
+        document.getElementById('repFinalInspRight').innerHTML = '';
+        document.getElementById('repCr7GrandTotalBadge').textContent = 'Total Estimasi: Rp 0';
+        return;
+      }
+
+      // 1. Live 4-Stage Workflow Stepper
+      var pendingParts = v.cr7Items.filter(function(c) { return c.needsPart && c.partmanStatus !== 'DONE'; }).length;
+      var partmanDone = pendingParts === 0;
+      var saReady = v.techDone && partmanDone;
+      var stepperHtml =
+        '<div class="p-2 rounded-xl border ' + (v.techDone ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-800') + ' font-bold">1. Teknisi & Foreman: ' + (v.techDone ? '✓ Selesai' : '⏳ Proses') + '</div>' +
+        '<div class="p-2 rounded-xl border ' + (partmanDone ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-amber-50 border-amber-200 text-amber-800') + ' font-bold">2. Partman: ' + (partmanDone ? '✓ Stok & Harga Siap' : '⏳ ' + pendingParts + ' Part Menunggu') + '</div>' +
+        '<div class="p-2 rounded-xl border ' + (saReady ? 'bg-blue-50 border-blue-200 text-blue-800' : 'bg-slate-50 border-slate-200 text-slate-500') + ' font-bold">3. SA E-Raport: ' + (v.waSent ? '✓ Terkirim ke WA' : (saReady ? 'Siap Kirim WA' : 'Menunggu Partman')) + '</div>' +
+        '<div class="p-2 rounded-xl border bg-blue-50/50 border-blue-100 text-blue-900 font-bold">4. Reminder MRA: ' + v.cr7Items.length + ' Item Terdaftar</div>';
+      document.getElementById('saProgressStepper').innerHTML = stepperHtml;
+
+      // 2. SA Quick Pricing Inputs (Jasa & Sublet alongside Partman Feedback)
+      var pHtml = '';
+      for (var i = 0; i < v.cr7Items.length; i++) {
+        var cr = v.cr7Items[i];
+        var pmStatusTxt = cr.needsPart
+          ? (cr.partmanStatus === 'DONE' ? 'Part: ' + formatRupiah(cr.costPart) + ' (' + cr.availability + ')' : '⚠ Menunggu Harga Partman')
+          : 'Tanpa Part (Jasa/Sublet)';
+        pHtml +=
+          '<div class="bg-white p-2.5 rounded-xl border border-blue-100 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center text-xs">' +
+            '<div class="sm:col-span-5">' +
+              '<div class="font-bold text-slate-900">' + (i + 1) + '. ' + escapeHtml(cr.finding) + ' → ' + escapeHtml(cr.component) + '</div>' +
+              '<div class="text-[10px] font-semibold ' + (cr.needsPart && cr.partmanStatus !== 'DONE' ? 'text-amber-700' : 'text-emerald-700') + '">' + escapeHtml(pmStatusTxt) + (cr.partmanNote ? ' • ' + escapeHtml(cr.partmanNote) : '') + '</div>' +
+            '</div>' +
+            '<div class="sm:col-span-3">' +
+              '<label class="block text-[9px] font-bold text-slate-500">Est. Jasa (Rp)</label>' +
+              '<input type="number" min="0" step="5000" id="saJasa-' + cr.id + '" value="' + (Number(cr.costJasa) || 0) + '" oninput="updateSaJasaSublet(\'' + cr.id + '\')" class="w-full rounded-lg border border-slate-300 px-2 py-1 font-bold text-slate-900">' +
+            '</div>' +
+            '<div class="sm:col-span-3">' +
+              '<label class="block text-[9px] font-bold text-slate-500">Est. Sublet (Rp)</label>' +
+              '<input type="number" min="0" step="5000" id="saSublet-' + cr.id + '" value="' + (Number(cr.costSublet) || 0) + '" oninput="updateSaJasaSublet(\'' + cr.id + '\')" class="w-full rounded-lg border border-slate-300 px-2 py-1 font-bold text-slate-900">' +
+            '</div>' +
+            '<div class="sm:col-span-1 text-right font-extrabold text-blue-900">' + formatRupiah(getCr7ItemTotalCost(cr)) + '</div>' +
+          '</div>';
+      }
+      document.getElementById('saCr7PricingList').innerHTML = pHtml || '<div class="text-xs text-slate-500 italic">Tidak ada temuan CR7 pada PKB ini.</div>';
+
+      renderSaReportOnly();
+    }
+
+    function renderSaReportOnly() {
+      var v = getActiveVehicle(); if (!v) return;
+      var hc = v.healthCheck;
+
+      document.getElementById('repPkbNo').textContent = 'PKB ' + v.pkbCode;
+      document.getElementById('repVinNo').textContent = v.vin;
+      document.getElementById('repCustomerInline').textContent = v.customer;
+      document.getElementById('repPlateBig').textContent = v.plate;
+      document.getElementById('repModelSmall').textContent = v.model;
+      document.getElementById('repTechName').textContent = v.tech + ' / ' + v.qi;
+      document.getElementById('repSaName').textContent = v.sa;
+      document.getElementById('repServiceType').textContent = v.serviceStage;
+
+      document.getElementById('repTimeTech').textContent = v.timeTech;
+      document.getElementById('repTimeQi').textContent = v.timeQi;
+      document.getElementById('repTimeSa').textContent = v.timeSa;
+      document.getElementById('repSignTech').textContent = v.tech;
+      document.getElementById('repSignQi').textContent = v.qi;
+      document.getElementById('repSignSa').textContent = v.sa;
+      document.getElementById('repQrSvgContainer').innerHTML = generateVerificationQrSvg(v.pkbCode + '|' + v.plate + '|' + v.vin);
+
+      var bfPct = Math.min(100, Math.max(8, Math.round((hc.brakeFrontMm / 10) * 100)));
+      var brPct = Math.min(100, Math.max(8, Math.round((hc.brakeRearMm / 9) * 100)));
+      var ccaRatio = hc.ccaRating > 0 ? Math.min(100, Math.round((hc.ccaMeasured / hc.ccaRating) * 100)) : 100;
+      document.getElementById('repPredictiveGauges').innerHTML =
+        '<div class="p-2.5 rounded-xl border border-blue-100 bg-slate-50/70"><div class="flex justify-between text-[10px] font-bold text-slate-600 mb-1"><span>Kampas Rem Depan</span><span class="text-blue-900">' + hc.brakeFrontMm + ' mm (Min 3 mm)</span></div><div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden"><div class="h-full ' + (hc.brakeFrontMm <= 3 ? 'bg-rose-600' : 'bg-blue-700') + '" style="width:' + bfPct + '%"></div></div></div>' +
+        '<div class="p-2.5 rounded-xl border border-blue-100 bg-slate-50/70"><div class="flex justify-between text-[10px] font-bold text-slate-600 mb-1"><span>Kampas Rem Belakang</span><span class="text-blue-900">' + hc.brakeRearMm + ' mm (Min 1 mm)</span></div><div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden"><div class="h-full ' + (hc.brakeRearMm <= 2 ? 'bg-rose-600' : (hc.brakeRearMm <= 3.5 ? 'bg-amber-500' : 'bg-blue-700')) + '" style="width:' + brPct + '%"></div></div></div>' +
+        '<div class="p-2.5 rounded-xl border border-blue-100 bg-slate-50/70"><div class="flex justify-between text-[10px] font-bold text-slate-600 mb-1"><span>Daya Battery (CCA)</span><span class="text-emerald-700">' + hc.ccaMeasured + ' / ' + hc.ccaRating + ' CCA (' + ccaRatio + '%)</span></div><div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden"><div class="h-full ' + (ccaRatio < 75 ? 'bg-rose-600' : 'bg-emerald-600') + '" style="width:' + ccaRatio + '%"></div></div></div>';
+
+      document.getElementById('repHealthCheckGrid').innerHTML =
+        '<div class="flex items-center justify-between gap-2 py-1 border-b border-slate-100"><div class="flex items-center gap-2">' + HC_ICONS.brakeFluid + '<div><div class="text-xs font-bold text-slate-800">Level & Kondisi Minyak Rem</div><div class="text-[11px] text-slate-500">' + escapeHtml(hc.brakeFluidNote) + '</div></div></div>' + okBadgeHtml(hc.brakeFluidStatus) + '</div>' +
+        '<div class="flex items-center justify-between gap-2 py-1 border-b border-slate-100"><div class="flex items-center gap-2">' + HC_ICONS.brakeFront + '<div><div class="text-xs font-bold text-slate-800">Ketebalan Kampas Rem Depan</div><div class="text-[11px] text-slate-500">Min. 3 mm - Nilai: ' + hc.brakeFrontMm + ' mm</div></div></div>' + okBadgeHtml(hc.brakeFrontStatus) + '</div>' +
+        '<div class="flex items-center justify-between gap-2 py-1 border-b border-slate-100"><div class="flex items-center gap-2">' + HC_ICONS.brakeRear + '<div><div class="text-xs font-bold text-slate-800">Ketebalan Kampas Rem Belakang</div><div class="text-[11px] text-slate-500">Min. 1 mm - Nilai: ' + hc.brakeRearMm + ' mm</div></div></div>' + okBadgeHtml(hc.brakeRearStatus) + '</div>' +
+        '<div class="flex items-center justify-between gap-2 py-1 border-b border-slate-100"><div class="flex items-center gap-2">' + HC_ICONS.discRotor + '<div><div class="text-xs font-bold text-slate-800">Run Out Disc Rotor</div><div class="text-[11px] text-slate-500">' + escapeHtml(hc.runOutVal) + '</div></div></div>' + okBadgeHtml(hc.runOutStatus) + '</div>' +
+        '<div class="sm:col-span-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 py-1.5 border-b border-slate-100"><div class="flex items-center gap-2">' + HC_ICONS.tire + '<div><div class="text-xs font-bold text-slate-800">Ketebalan Ban (Depan/Belakang, Ka/Ki)</div><div class="text-[11px] text-slate-500">Pemeriksaan 4 Roda & Batas TWI</div></div></div><div class="grid grid-cols-2 gap-x-6 gap-y-1 sm:w-1/2 text-[11px]"><div class="flex items-center justify-between gap-2"><span class="font-semibold text-slate-600">FR-LH</span>' + okBadgeHtml(hc.tireFrLh) + '</div><div class="flex items-center justify-between gap-2"><span class="font-semibold text-slate-600">FR-RH</span>' + okBadgeHtml(hc.tireFrRh) + '</div><div class="flex items-center justify-between gap-2"><span class="font-semibold text-slate-600">RR-LH</span>' + okBadgeHtml(hc.tireRrLh) + '</div><div class="flex items-center justify-between gap-2"><span class="font-semibold text-slate-600">RR-RH</span>' + okBadgeHtml(hc.tireRrRh) + '</div></div></div>' +
+        '<div class="flex items-center justify-between gap-2 py-1 border-b border-slate-100"><div class="flex items-center gap-2">' + HC_ICONS.torque + '<div><div class="text-xs font-bold text-slate-800">Momen Baut Roda / Tap Oli / Caliper</div><div class="text-[11px] text-slate-500">' + escapeHtml(hc.torqueVal) + '</div></div></div>' + okBadgeHtml(hc.torqueStatus) + '</div>' +
+        '<div class="flex items-center justify-between gap-2 py-1 border-b border-slate-100"><div class="flex items-center gap-2">' + HC_ICONS.vbelt + '<div><div class="text-xs font-bold text-slate-800">Ketegangan & Kondisi V-Belt</div><div class="text-[11px] text-slate-500">' + escapeHtml(hc.vbeltNote) + '</div></div></div>' + okBadgeHtml(hc.vbeltStatus) + '</div>' +
+        '<div class="flex items-center justify-between gap-2 py-1"><div class="flex items-center gap-2">' + HC_ICONS.radiator + '<div><div class="text-xs font-bold text-slate-800">Tutup Radiator & Kebocoran</div><div class="text-[11px] text-slate-500">' + escapeHtml(hc.radiatorNote) + '</div></div></div>' + okBadgeHtml(hc.radiatorStatus) + '</div>' +
+        '<div class="flex items-center justify-between gap-2 py-1"><div class="flex items-center gap-2">' + HC_ICONS.battery + '<div><div class="text-xs font-bold text-slate-800">Pemeriksaan Battery</div><div class="text-[11px] text-slate-500">Rating CCA: ' + hc.ccaRating + ' - Measured CCA: ' + hc.ccaMeasured + '</div></div></div>' + okBadgeHtml(hc.batteryStatus) + '</div>';
+
+      var crHtml = '', photoHtml = '', grandTotal = 0, visibleIdx = 0;
+
+      for (var i = 0; i < v.cr7Items.length; i++) {
+        var cr = v.cr7Items[i];
+        var jasa = Number(cr.costJasa) || 0, part = Number(cr.costPart) || 0, sublet = Number(cr.costSublet) || 0;
+        var total = jasa + part + sublet;
+        grandTotal += total;
+
+        if (cr.photoDataUrl) {
+          photoHtml += '<div onclick="openPhotoLightbox(\'' + cr.id + '\')" class="cursor-pointer group w-24 sm:w-28"><div class="w-24 h-20 sm:w-28 sm:h-24 rounded-xl overflow-hidden border border-slate-200 bg-slate-100 shadow-sm"><img src="' + cr.photoDataUrl + '" alt="Temuan #' + (i + 1) + '" class="w-full h-full object-cover group-hover:scale-105 transition"></div><div class="text-[10px] text-slate-500 text-center mt-1 font-medium">Temuan #' + (i + 1) + ' — Foto 1</div></div>';
+        }
+        visibleIdx++;
+
+        var costLines = [];
+        if (jasa > 0) costLines.push('Jasa: ' + formatRupiah(jasa));
+        if (part > 0) costLines.push('Part: ' + formatRupiah(part));
+        if (sublet > 0) costLines.push('Sublet: ' + formatRupiah(sublet));
+        var costText = costLines.length > 0
+          ? '<div class="font-bold text-blue-900">' + formatRupiah(total) + '</div><div class="text-[10px] text-slate-500">' + costLines.join(' • ') + '</div>'
+          : '<span class="text-amber-700 text-[10px] font-semibold">Menunggu Estimasi</span>';
+
+        crHtml +=
+          '<tr>' +
+            '<td class="py-2 pr-2 font-semibold text-slate-600 align-top">' + visibleIdx + '</td>' +
+            '<td class="py-2 px-2 align-top"><div class="font-semibold text-slate-900">' + escapeHtml(cr.finding) + '</div><div class="text-[10px] text-blue-700 font-semibold">Urgensi: ' + escapeHtml(cr.targetDate) + ' (' + escapeHtml(cr.priority) + ')</div></td>' +
+            '<td class="py-2 px-2 text-slate-700 align-top">' + escapeHtml(cr.component) + '</td>' +
+            '<td class="py-2 px-2 align-top">' + costText + '</td>' +
+            '<td class="py-2 pl-2 text-right align-top"><div class="font-semibold ' + (cr.needsPart && cr.partmanStatus !== 'DONE' ? 'text-amber-700' : 'text-slate-700') + '">' + escapeHtml(cr.availability || '-') + '</div></td>' +
+          '</tr>';
+      }
+
+      document.getElementById('repCr7TableBody').innerHTML = crHtml || '<tr><td colspan="5" class="py-3 text-center text-slate-400">Tidak ada temuan tambahan — kondisi kendaraan prima.</td></tr>';
+      document.getElementById('repPhotoAttachments').innerHTML = photoHtml || '<div class="text-xs text-slate-400 italic">Tidak ada lampiran foto temuan.</div>';
+      document.getElementById('repCr7GrandTotalBadge').textContent = 'Total Estimasi: ' + formatRupiah(grandTotal);
+
+      var leftHtml = '', rightHtml = '';
+      for (var k = 0; k < v.finalInspection.length; k++) {
+        var fi = v.finalInspection[k];
+        var rowStr = '<tr><td class="py-1 text-slate-700">' + escapeHtml(fi.label) + '</td><td class="py-1 text-right ' + (fi.status === 'OK' ? 'text-blue-800 font-bold' : 'text-rose-600 font-bold') + '">' + escapeHtml(fi.status) + '</td></tr>';
+        if (k < 5) leftHtml += rowStr; else rightHtml += rowStr;
+      }
+      document.getElementById('repFinalInspLeft').innerHTML = leftHtml;
+      document.getElementById('repFinalInspRight').innerHTML = rightHtml;
+    }
+
+    // =========================================================================
+    // ROLE 4: REMINDER SA / MRA FUNCTIONS
+    // =========================================================================
+    function resetMraFilters() {
+      document.getElementById('mraFilterStatus').value = 'ALL';
+      document.getElementById('mraFilterPriority').value = 'ALL';
+      document.getElementById('mraFilterDue').value = 'ALL';
+      document.getElementById('mraSearchInput').value = '';
+      renderMraView();
+      showToast('Filter MRA direset.', 'info');
+    }
+
+    function getDueDaysDiff(dateStr) {
+      if (!dateStr) return 999;
+      var today = new Date(); today.setHours(0, 0, 0, 0);
+      var target = new Date(dateStr + 'T00:00:00');
+      return isNaN(target.getTime()) ? 999 : Math.round((target.getTime() - today.getTime()) / 86400000);
+    }
+
+    function renderMraView() {
+      var totalItems = 0, pendingCount = 0, contactedCount = 0, bookedCount = 0, totalRev = 0, bookedRev = 0;
+      for (var i = 0; i < vehiclesData.length; i++) {
+        var v = vehiclesData[i];
+        for (var j = 0; j < v.cr7Items.length; j++) {
+          var cr = v.cr7Items[j]; totalItems++;
+          var st = cr.mraStatus || 'Belum Dihubungi';
+          var cost = getCr7ItemTotalCost(cr); totalRev += cost;
+          if (st === 'Belum Dihubungi') pendingCount++;
+          else if (st === 'Berhasil Booking Service') { bookedCount++; bookedRev += cost; }
+          else contactedCount++;
+        }
+      }
+
+      document.getElementById('badgeMraDesk').textContent = pendingCount;
+      document.getElementById('badgeMraMob').textContent = pendingCount;
+      document.getElementById('mraKpiTotal').textContent = totalItems + ' Item';
+      document.getElementById('mraKpiPending').textContent = pendingCount + ' Belum Diundang';
+      document.getElementById('mraKpiContacted').textContent = contactedCount + ' Item';
+      document.getElementById('mraKpiBooked').textContent = bookedCount + ' Unit';
+      document.getElementById('mraKpiRevenue').textContent = formatRupiah(totalRev);
+      document.getElementById('mraKpiBookedRev').textContent = 'Booked: ' + formatRupiah(bookedRev);
+
+      var filterSt = document.getElementById('mraFilterStatus').value;
+      var filterPr = document.getElementById('mraFilterPriority').value;
+      var filterDue = document.getElementById('mraFilterDue').value;
+      var q = (document.getElementById('mraSearchInput').value || '').toLowerCase().trim();
+      var html = '', matched = 0;
+
+      for (var a = 0; a < vehiclesData.length; a++) {
+        var veh = vehiclesData[a];
+        for (var b = 0; b < veh.cr7Items.length; b++) {
+          var item = veh.cr7Items[b];
+          var mraSt = item.mraStatus || 'Belum Dihubungi';
+          var daysDiff = getDueDaysDiff(item.targetDate);
+          if (filterSt !== 'ALL' && mraSt !== filterSt) continue;
+          if (filterPr !== 'ALL' && item.priority !== filterPr) continue;
+          if (filterDue === 'OVERDUE' && daysDiff >= 0) continue;
+          if (filterDue === 'NEXT7' && (daysDiff < 0 || daysDiff > 7)) continue;
+          if (filterDue === 'NEXT30' && (daysDiff < 0 || daysDiff > 30)) continue;
+
+          var s = (veh.plate + ' ' + veh.customer + ' ' + veh.sa + ' ' + item.finding + ' ' + item.component).toLowerCase();
+          if (q && s.indexOf(q) === -1) continue;
+          matched++;
+
+          var dueTag = daysDiff < 0
+            ? '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[10px]">Overdue ' + Math.abs(daysDiff) + ' hari</span>'
+            : (daysDiff <= 7
+              ? '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px]">Urgensi H-' + daysDiff + '</span>'
+              : '<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold text-[10px]">Urgensi: ' + escapeHtml(item.targetDate) + '</span>');
+
+          var thumb = item.photoDataUrl ? '<img src="' + item.photoDataUrl + '" alt="Foto" onclick="openPhotoLightbox(\'' + item.id + '\')" class="w-20 h-20 rounded-xl object-cover border border-blue-100 cursor-pointer shrink-0">' : '';
+
+          html +=
+            '<div class="bg-white rounded-2xl p-4 sm:p-5 border border-blue-100 shadow-sm space-y-3">' +
+              '<div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">' +
+                '<div class="flex items-center gap-2.5"><span class="px-2.5 py-1 rounded-lg bg-blue-900 text-white font-extrabold text-xs">' + escapeHtml(veh.plate) + '</span><div><div class="font-bold text-sm text-slate-900">' + escapeHtml(veh.customer) + ' <span class="text-slate-400 font-normal text-xs">(' + escapeHtml(veh.phone) + ')</span></div><div class="text-[11px] text-slate-500">' + escapeHtml(veh.model) + ' • SA: ' + escapeHtml(veh.sa) + '</div></div></div>' +
+                '<div class="flex items-center gap-1.5">' + dueTag + '<span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200 font-bold text-[11px]">' + escapeHtml(mraSt) + '</span></div>' +
+              '</div>' +
+              '<div class="flex flex-col sm:flex-row gap-3.5 items-start">' + thumb +
+                '<div class="flex-1 w-full space-y-2">' +
+                  '<div class="flex flex-wrap items-center justify-between gap-2"><div class="font-bold text-sm text-slate-900">' + escapeHtml(item.finding) + ' → <span class="text-blue-700">' + escapeHtml(item.component) + '</span></div><span class="text-xs font-bold text-slate-600">Stok Partman: ' + escapeHtml(item.availability || '-') + '</span></div>' +
+                  '<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-blue-50/50 p-2.5 rounded-xl border border-blue-100 text-xs"><div><span class="text-[10px] text-slate-500 block">Jasa</span><strong>' + formatRupiah(item.costJasa) + '</strong></div><div><span class="text-[10px] text-slate-500 block">Part (Partman)</span><strong>' + formatRupiah(item.costPart) + '</strong></div><div><span class="text-[10px] text-slate-500 block">Sublet</span><strong>' + formatRupiah(item.costSublet) + '</strong></div><div class="border-l border-blue-200 pl-2"><span class="text-[10px] text-blue-700 font-bold block">Total Estimasi</span><strong class="text-blue-900">' + formatRupiah(getCr7ItemTotalCost(item)) + '</strong></div></div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-2 border-t border-slate-100 items-end text-xs">' +
+                '<div><label class="block text-[10px] font-semibold text-slate-500 mb-1">Status Undangan MRA</label><select onchange="updateMraFollowup(\'' + veh.id + '\', \'' + item.id + '\', \'status\', this.value)" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 font-semibold text-slate-900 bg-white"><option value="Belum Dihubungi" ' + (mraSt === 'Belum Dihubungi' ? 'selected' : '') + '>Belum Dihubungi</option><option value="Sudah Reminder WA/Telp" ' + (mraSt === 'Sudah Reminder WA/Telp' ? 'selected' : '') + '>Sudah Reminder WA/Telp</option><option value="Berhasil Booking Service" ' + (mraSt === 'Berhasil Booking Service' ? 'selected' : '') + '>Berhasil Booking Service</option><option value="Minta Hubungi Ulang" ' + (mraSt === 'Minta Hubungi Ulang' ? 'selected' : '') + '>Minta Hubungi Ulang</option></select></div>' +
+                '<div><label class="block text-[10px] font-semibold text-slate-500 mb-1">Tgl Booking Disepakati</label><input type="date" value="' + escapeHtml(item.mraBookingDate || item.targetDate) + '" onchange="updateMraFollowup(\'' + veh.id + '\', \'' + item.id + '\', \'date\', this.value)" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 bg-white"></div>' +
+                '<div><label class="block text-[10px] font-semibold text-slate-500 mb-1">Catatan Call SA / MRA</label><input type="text" value="' + escapeHtml(item.mraNote || '') + '" onchange="updateMraFollowup(\'' + veh.id + '\', \'' + item.id + '\', \'note\', this.value)" placeholder="Catatan hasil call..." class="w-full rounded-xl border border-slate-300 px-2.5 py-2 bg-white"></div>' +
+                '<button type="button" onclick="openMraReminderWaModal(\'' + veh.id + '\', \'' + item.id + '\')" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm">📲 Kirim WA Undangan CR7</button>' +
+              '</div>' +
+            '</div>';
+        }
+      }
+      document.getElementById('mraResultCount').textContent = matched + ' hasil';
+      document.getElementById('mraQueueContainer').innerHTML = html || '<div class="bg-white rounded-2xl p-8 text-center text-xs text-slate-400 border border-blue-100">Tidak ada antrean undangan CR7 sesuai filter.</div>';
+    }
+
+    function updateMraFollowup(vehId, cr7Id, field, value) {
+      for (var i = 0; i < vehiclesData.length; i++) {
+        if (vehiclesData[i].id === vehId) {
+          for (var j = 0; j < vehiclesData[i].cr7Items.length; j++) {
+            var cr = vehiclesData[i].cr7Items[j];
+            if (cr.id === cr7Id) {
+              if (field === 'status') { cr.mraStatus = value; if (value === 'Berhasil Booking Service') cr.customerDecision = 'Disetujui Booking Berikutnya'; }
+              else if (field === 'date') cr.mraBookingDate = value;
+              else if (field === 'note') cr.mraNote = value;
+              break;
+            }
+          }
+          break;
+        }
+      }
+      saveState(); renderAll(); syncAllToSpreadsheet(true);
+      showToast('Progres undangan MRA diperbarui!', 'success');
+    }
+
+    // =========================================================================
+    // SIGNATURE PAD, PHOTO HANDLERS, WHATSAPP, EXPORT & CLOUD SYNC
+    // =========================================================================
+    function handleCr7PhotoSelect(inputEl) {
+      if (!inputEl.files || !inputEl.files[0]) return;
+      var reader = new FileReader();
+      reader.onload = function(evt) {
+        var img = new Image();
+        img.onload = function() {
+          var canvas = document.createElement('canvas'); var maxW = 720, w = img.width, h = img.height;
+          if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
+          canvas.width = w; canvas.height = h; canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          pendingCr7PhotoDataUrl = canvas.toDataURL('image/jpeg', 0.72); showPendingPhotoPreview();
+          showToast('Foto bukti CR7 dikompresi & siap disimpan!', 'success');
+        };
+        img.src = evt.target.result;
+      };
+      reader.readAsDataURL(inputEl.files[0]);
+    }
+    function useSamplePhotoPreset(type) { pendingCr7PhotoDataUrl = SAMPLE_PHOTOS[type] || SAMPLE_PHOTOS.disc; showPendingPhotoPreview(); }
+    function showPendingPhotoPreview() {
+      var wrap = document.getElementById('newCr7PhotoPreviewWrap'), img = document.getElementById('newCr7PhotoPreview');
+      if (pendingCr7PhotoDataUrl) { img.src = pendingCr7PhotoDataUrl; wrap.classList.remove('hidden'); } else { wrap.classList.add('hidden'); }
+    }
+    function clearPendingCr7Photo() { pendingCr7PhotoDataUrl = ''; var inp = document.getElementById('cr7PhotoInput'); if (inp) inp.value = ''; showPendingPhotoPreview(); }
+
+    function openPhotoLightbox(cr7Id) {
+      for (var i = 0; i < vehiclesData.length; i++) {
+        var v = vehiclesData[i];
+        for (var j = 0; j < v.cr7Items.length; j++) {
+          var cr = v.cr7Items[j];
+          if (cr.id === cr7Id && cr.photoDataUrl) {
+            document.getElementById('lightboxTitle').textContent = cr.finding + ' (' + v.plate + ')';
+            document.getElementById('lightboxSubtitle').textContent = 'Saran: ' + cr.component + ' • Est. Total: ' + formatRupiah(getCr7ItemTotalCost(cr));
+            document.getElementById('lightboxImage').src = cr.photoDataUrl;
+            document.getElementById('lightboxFinding').textContent = 'Stok Partman: ' + (cr.availability || '-') + ' • Urgensi: ' + cr.targetDate;
+            var modal = document.getElementById('photoLightboxModal'); modal.classList.remove('hidden'); modal.classList.add('flex'); return;
+          }
+        }
+      }
+    }
+    function closePhotoLightbox() { var m = document.getElementById('photoLightboxModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+
+    function openWaModal() {
+      var v = getActiveVehicle(); if (!v) return;
+      v.waSent = true;
+      v.timeSa = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      saveState(); renderSaView();
+      document.getElementById('waModalHeaderTitle').textContent = 'Kirim E-Service Raport & CR7 (Paperless) via WA';
+      document.getElementById('waModalCustomer').textContent = v.customer + ' (' + v.plate + ')';
+      document.getElementById('waModalPhone').value = v.phone;
+      var lines = [
+        '*E-SERVICE RAPORT & CR7 (PAPERLESS)*',
+        '*TOYOTA NASMOCO PURWOKERTO*',
+        'Jl. Gerilya Timur No. 56, Purwokerto • (0281) 634436',
+        '----------------------------------------',
+        'Yth. *' + v.customer + '*,',
+        'Terima kasih telah melakukan servis berkala di Nasmoco Purwokerto. Berikut ringkasan hasil pemeriksaan kendaraan *' + v.plate + ' (' + v.model + ')*:',
+        '• Jenis Servis: ' + v.serviceStage + ' | PKB: ' + v.pkbCode,
+        '• Teknisi / Foreman: ' + v.tech + ' / ' + v.qi + ' | SA: ' + v.sa,
+        '• Health Check: Rem Dpn ' + v.healthCheck.brakeFrontMm + ' mm | Rem Blk ' + v.healthCheck.brakeRearMm + ' mm | Battery ' + v.healthCheck.ccaMeasured + ' CCA',
+        '',
+        '*TEMUAN & SARAN PERBAIKAN (CR7):*'
+      ];
+      var grandTotal = 0;
+      for (var i = 0; i < v.cr7Items.length; i++) {
+        var cr = v.cr7Items[i], tot = getCr7ItemTotalCost(cr); grandTotal += tot;
+        lines.push((i + 1) + '. *' + cr.finding + '* → ' + cr.component + ' (Urgensi: ' + cr.targetDate + ')');
+        lines.push('   Stok Part: ' + (cr.availability || '-') + ' | Est. Biaya: Jasa ' + formatRupiah(cr.costJasa) + ' + Part ' + formatRupiah(cr.costPart) + ' + Sublet ' + formatRupiah(cr.costSublet) + ' = *' + formatRupiah(tot) + '*');
+      }
+      if (v.cr7Items.length > 0) lines.push('*Total Estimasi CR7:* *' + formatRupiah(grandTotal) + '*');
+      lines.push('');
+      lines.push('File *E-Service Raport & CR7 (PDF Paperless)* lengkap dengan foto bukti kami lampirkan bersama pesan ini. Terima kasih atas kepercayaan Anda!');
+      document.getElementById('waMessageText').value = lines.join('\n');
+      var m = document.getElementById('waModal'); m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function openMraReminderWaModal(vehId, cr7Id) {
+      var targetVeh = null, targetCr = null;
+      for (var i = 0; i < vehiclesData.length; i++) {
+        if (vehiclesData[i].id === vehId) { targetVeh = vehiclesData[i]; for (var j = 0; j < targetVeh.cr7Items.length; j++) { if (targetVeh.cr7Items[j].id === cr7Id) { targetCr = targetVeh.cr7Items[j]; break; } } break; }
+      }
+      if (!targetVeh || !targetCr) return;
+      if (!targetCr.mraStatus || targetCr.mraStatus === 'Belum Dihubungi') { targetCr.mraStatus = 'Sudah Reminder WA/Telp'; saveState(); renderAll(); }
+      var total = getCr7ItemTotalCost(targetCr);
+      document.getElementById('waModalHeaderTitle').textContent = 'Undangan Perbaikan CR7 (Reminder SA / MRA)';
+      document.getElementById('waModalCustomer').textContent = targetVeh.customer + ' (' + targetVeh.plate + ')';
+      document.getElementById('waModalPhone').value = targetVeh.phone;
+      document.getElementById('waMessageText').value = [
+        '*UNDANGAN PERBAIKAN CR7 — TOYOTA NASMOCO PURWOKERTO*',
+        'Jl. Gerilya Timur No. 56, Purwokerto • Telp (0281) 634436',
+        '----------------------------------------',
+        'Halo Bapak/Ibu *' + targetVeh.customer + '*,',
+        'Kami dari tim *SA / MRA Nasmoco Purwokerto* mengundang Bapak/Ibu untuk tindak lanjut saran perbaikan (CR7) kendaraan *' + targetVeh.plate + ' (' + targetVeh.model + ')* sesuai jadwal urgensi:',
+        '',
+        '• *Temuan:* ' + targetCr.finding,
+        '• *Saran Perbaikan:* ' + targetCr.component,
+        '• *Tanggal Urgensi:* ' + targetCr.targetDate + ' (' + targetCr.priority + ')',
+        '• *Status Part:* ' + (targetCr.availability || 'Available'),
+        '• *Estimasi Biaya:* Jasa ' + formatRupiah(targetCr.costJasa) + ' + Part ' + formatRupiah(targetCr.costPart) + ' + Sublet ' + formatRupiah(targetCr.costSublet) + ' = *' + formatRupiah(total) + '*',
+        '',
+        'Agar suku cadang dan stall teknisi langsung siap tanpa antre, apakah Bapak/Ibu berkenan kami jadwalkan *Booking Service*? Silakan balas *YA* beserta tanggal & jam kedatangan. Terima kasih!'
+      ].join('\n');
+      var m = document.getElementById('waModal'); m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeWaModal() { var m = document.getElementById('waModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    function copyWaMessage() { var t = document.getElementById('waMessageText'); t.select(); try { document.execCommand('copy'); showToast('Pesan WA disalin!', 'success'); } catch (e) {} }
+    function launchWhatsAppLink() {
+      var p = (document.getElementById('waModalPhone').value || '').replace(/[^0-9]/g, '');
+      if (p.indexOf('0') === 0) p = '62' + p.substring(1);
+      window.open('https://wa.me/' + p + '?text=' + encodeURIComponent(document.getElementById('waMessageText').value), '_blank', 'noopener,noreferrer');
+      closeWaModal(); syncAllToSpreadsheet(true);
+    }
+
+    function exportMraToExcel() {
+      var rows = [];
+      var totalJasa = 0, totalPart = 0, totalSublet = 0, totalAll = 0;
+      var cntPending = 0, cntContacted = 0, cntBooked = 0, revBooked = 0;
+      var no = 0;
+
+      for (var i = 0; i < vehiclesData.length; i++) {
+        var v = vehiclesData[i];
+        var items = (v.cr7Items && v.cr7Items.length > 0) ? v.cr7Items : [];
+        for (var j = 0; j < items.length; j++) {
+          var cr = items[j];
+          no++;
+          var jasa = Number(cr.costJasa) || 0;
+          var part = Number(cr.costPart) || 0;
+          var sublet = Number(cr.costSublet) || 0;
+          var tot = jasa + part + sublet;
+          var st = cr.mraStatus || 'Belum Dihubungi';
+
+          totalJasa += jasa; totalPart += part; totalSublet += sublet; totalAll += tot;
+          if (st === 'Belum Dihubungi') cntPending++;
+          else if (st === 'Berhasil Booking Service') { cntBooked++; revBooked += tot; }
+          else cntContacted++;
+
+          rows.push({
+            'No': no,
+            'No PKB': v.pkbCode || '',
+            'Tanggal Servis': v.date || '',
+            'No Polisi': v.plate || '',
+            'Nama Pelanggan': v.customer || '',
+            'No WhatsApp': v.phone || '',
+            'Model Mobil': v.model || '',
+            'No Rangka (VIN)': v.vin || '',
+            'Jenis Servis': v.serviceStage || '',
+            'Teknisi': v.tech || '',
+            'Foreman': v.qi || '',
+            'Service Advisor': v.sa || '',
+            'Temuan CR7': cr.finding || '',
+            'Saran Perbaikan': cr.component || '',
+            'Urgensi': cr.priority || '',
+            'Tanggal Urgensi': cr.targetDate || '',
+            'Butuh Part': cr.needsPart ? 'Ya' : 'Tidak',
+            'Status Partman': cr.partmanStatus || '-',
+            'Nomor Part': cr.partNumber || '-',
+            'Ketersediaan Stok': cr.availability || '-',
+            'Catatan Partman': cr.partmanNote || '',
+            'Est. Jasa (Rp)': jasa,
+            'Est. Part (Rp)': part,
+            'Est. Sublet (Rp)': sublet,
+            'Total Estimasi (Rp)': tot,
+            'Status Reminder MRA': st,
+            'Tgl Booking MRA': cr.mraBookingDate || '',
+            'Catatan Call MRA': cr.mraNote || ''
+          });
+        }
+      }
+
+      if (rows.length === 0) {
+        showToast('Belum ada data CR7 untuk diunduh ke Excel.', 'warn');
+        return;
+      }
+
+      // Add Grand Total row at bottom of detail sheet
+      rows.push({
+        'No': '', 'No PKB': 'TOTAL', 'Tanggal Servis': '', 'No Polisi': rows.length + ' Item CR7',
+        'Nama Pelanggan': '', 'No WhatsApp': '', 'Model Mobil': '', 'No Rangka (VIN)': '',
+        'Jenis Servis': '', 'Teknisi': '', 'Foreman': '', 'Service Advisor': '',
+        'Temuan CR7': '', 'Saran Perbaikan': '', 'Urgensi': '', 'Tanggal Urgensi': '',
+        'Butuh Part': '', 'Status Partman': '', 'Nomor Part': '', 'Ketersediaan Stok': '',
+        'Catatan Partman': '',
+        'Est. Jasa (Rp)': totalJasa,
+        'Est. Part (Rp)': totalPart,
+        'Est. Sublet (Rp)': totalSublet,
+        'Total Estimasi (Rp)': totalAll,
+        'Status Reminder MRA': '', 'Tgl Booking MRA': '', 'Catatan Call MRA': ''
+      });
+
+      var todayTag = new Date().toISOString().slice(0, 10);
+
+      if (typeof XLSX !== 'undefined') {
+        var wb = XLSX.utils.book_new();
+
+        // Sheet 1: Detail Reminder CR7 & MRA with clean auto column widths
+        var wsDetail = XLSX.utils.json_to_sheet(rows);
+        wsDetail['!cols'] = [
+          { wch: 5 }, { wch: 12 }, { wch: 14 }, { wch: 13 }, { wch: 22 }, { wch: 16 },
+          { wch: 26 }, { wch: 20 }, { wch: 26 }, { wch: 22 }, { wch: 18 }, { wch: 22 },
+          { wch: 28 }, { wch: 28 }, { wch: 12 }, { wch: 15 }, { wch: 11 }, { wch: 15 },
+          { wch: 18 }, { wch: 18 }, { wch: 24 }, { wch: 15 }, { wch: 15 }, { wch: 15 },
+          { wch: 17 }, { wch: 22 }, { wch: 15 }, { wch: 28 }
+        ];
+        XLSX.utils.book_append_sheet(wb, wsDetail, 'Reminder_CR7_MRA');
+
+        // Sheet 2: Ringkasan KPI Cabang
+        var summaryRows = [
+          { 'Indikator Cabang': 'Cabang Dealer', 'Nilai': 'Toyota Nasmoco Purwokerto' },
+          { 'Indikator Cabang': 'Tanggal Ekspor', 'Nilai': todayTag },
+          { 'Indikator Cabang': 'Total Unit PKB Tercatat', 'Nilai': vehiclesData.length },
+          { 'Indikator Cabang': 'Total Item Temuan CR7', 'Nilai': no },
+          { 'Indikator Cabang': 'Belum Dihubungi MRA', 'Nilai': cntPending },
+          { 'Indikator Cabang': 'Sudah Reminder WA/Telp', 'Nilai': cntContacted },
+          { 'Indikator Cabang': 'Berhasil Booking Service', 'Nilai': cntBooked },
+          { 'Indikator Cabang': 'Total Potensi Est. Jasa (Rp)', 'Nilai': totalJasa },
+          { 'Indikator Cabang': 'Total Potensi Est. Part (Rp)', 'Nilai': totalPart },
+          { 'Indikator Cabang': 'Total Potensi Est. Sublet (Rp)', 'Nilai': totalSublet },
+          { 'Indikator Cabang': 'Total Potensi Revenue CR7 (Rp)', 'Nilai': totalAll },
+          { 'Indikator Cabang': 'Revenue Terjadwal Booking (Rp)', 'Nilai': revBooked }
+        ];
+        var wsSummary = XLSX.utils.json_to_sheet(summaryRows);
+        wsSummary['!cols'] = [{ wch: 32 }, { wch: 28 }];
+        XLSX.utils.book_append_sheet(wb, wsSummary, 'Ringkasan_KPI');
+
+        XLSX.writeFile(wb, 'Rekap_Reminder_CR7_MRA_Nasmoco_Purwokerto_' + todayTag + '.xlsx');
+        showToast('File Excel (.xlsx) rapi dengan 2 sheet berhasil diunduh!', 'success');
+      } else {
+        // Safe offline fallback to CSV
+        var headers = Object.keys(rows[0]);
+        var csv = [headers.join(',')];
+        for (var r = 0; r < rows.length; r++) {
+          csv.push(headers.map(function(h) {
+            return '"' + String(rows[r][h] === undefined ? '' : rows[r][h]).replace(/"/g, '""') + '"';
+          }).join(','));
+        }
+        var blob = new Blob([csv.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url;
+        a.download = 'Rekap_Reminder_CR7_MRA_Nasmoco_Purwokerto_' + todayTag + '.csv';
+        document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+        showToast('Mode offline: file rekap diunduh sebagai CSV.', 'info');
+      }
+    }
+
+    async function syncAllToSpreadsheet(silent) {
+      saveState();
+      try {
+        await fetch(gasWebAppUrl, {
+          method: 'POST', mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'sync', vehicles: vehiclesData })
+        });
+        if (!silent) showToast('Seluruh data berhasil disimpan ke Cloud Database!', 'success');
+      } catch (e) {
+        if (!silent) showToast('Tersimpan di perangkat (mode offline).', 'warn');
+      }
+    }
+
+    async function pullFromSpreadsheet(silent) {
+      var badge = document.getElementById('sheetSyncBadge');
+      if (badge) badge.textContent = '⏳ Memuat Sheet...';
+      try {
+        var res = await fetch(gasWebAppUrl + '?action=read&t=' + Date.now());
+        var json = await res.json();
+        if (json && Array.isArray(json.vehicles)) {
+          vehiclesData = json.vehicles;
+          if (vehiclesData.length > 0) {
+            var exists = vehiclesData.some(function(v) { return v.id === activeVehicleId; });
+            if (!exists) activeVehicleId = vehiclesData[0].id;
+          } else {
+            activeVehicleId = '';
+          }
+          saveState();
+          renderAll();
+          if (badge) badge.textContent = '✓ Live Sheet (' + vehiclesData.length + ' PKB)';
+          if (!silent) showToast('Berhasil memuat ' + vehiclesData.length + ' PKB real dari Spreadsheet!', 'success');
+        } else {
+          if (badge) badge.textContent = '✓ Live Sheet (0 PKB)';
+        }
+      } catch (e) {
+        if (badge) badge.textContent = '⚠ Offline / Cek GAS';
+        if (!silent) showToast('Gagal terhubung ke Spreadsheet — pastikan GAS di-deploy Access: Anyone.', 'warn');
+      }
+    }
+
+    function renderUnitSelector() {
+      var sel = document.getElementById('unitSelect'); if (!sel) return;
+      if (vehiclesData.length === 0) {
+        sel.innerHTML = '<option value="">Belum ada PKB — Buat Baru</option>';
+        return;
+      }
+      var html = '';
+      for (var i = 0; i < vehiclesData.length; i++) {
+        var v = vehiclesData[i];
+        html += '<option value="' + escapeHtml(v.id) + '" ' + (v.id === activeVehicleId ? 'selected' : '') + '>' + escapeHtml(v.plate) + ' — ' + escapeHtml(v.customer) + '</option>';
+      }
+      sel.innerHTML = html;
+    }
+
+    function renderAll() {
+      renderUnitSelector();
+      renderTechView();
+      renderPartmanView();
+      renderSaView();
+      renderMraView();
+    }
+
+    window.onload = function() {
+      loadState();
+      populateStaffDropdowns();
+      renderAll();
+      pullFromSpreadsheet(true);
+    };
+  </script>
+</body>
+</html>
