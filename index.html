@@ -483,7 +483,7 @@
           </div>
 
           <div class="bg-white rounded-2xl p-4 sm:p-5 border border-blue-100 shadow-sm space-y-3 text-xs">
-            <h3 id="techFinalInspHeading" class="font-extrabold text-sm text-blue-950 border-b border-blue-50 pb-2">C. Final Inspection Foreman (9 Item)</h3>
+            <h3 id="techFinalInspHeading" class="font-extrabold text-sm text-blue-950 border-b border-blue-50 pb-2">C. Final Inspection Teknisi (9 Item)</h3>
             <div id="finalInspectionEditorGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
           </div>
         </div>
@@ -524,9 +524,18 @@
                 </div>
                 <input type="checkbox" id="newCr7NeedsPart" checked class="w-5 h-5 accent-blue-700 cursor-pointer shrink-0">
               </div>
-              <div class="bg-white p-3 rounded-xl border border-blue-200 space-y-2">
-                <label for="cr7PhotoInput" class="font-bold text-blue-950 block">Foto Bukti Temuan (Kamera HP / Galeri)</label>
-                <input type="file" id="cr7PhotoInput" accept="image/*" capture="environment" onchange="handleCr7PhotoSelect(this)" class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-blue-700 file:text-white hover:file:bg-blue-800 cursor-pointer">
+              <div class="bg-white p-3 rounded-xl border border-blue-200 space-y-2.5">
+                <span class="font-bold text-blue-950 block">Foto Bukti Temuan (Kamera Langsung / Galeri HP)</span>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="document.getElementById('cr7CameraInput').click()" class="py-2 px-3 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs shadow-sm flex items-center justify-center gap-1.5">
+                    📷 Ambil Foto
+                  </button>
+                  <button type="button" onclick="document.getElementById('cr7GalleryInput').click()" class="py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-bold text-xs flex items-center justify-center gap-1.5">
+                    🖼️ Pilih Galeri
+                  </button>
+                </div>
+                <input type="file" id="cr7CameraInput" accept="image/*" capture="environment" onchange="handleCr7PhotoSelect(this)" class="hidden">
+                <input type="file" id="cr7GalleryInput" accept="image/*" onchange="handleCr7PhotoSelect(this)" class="hidden">
                 <div id="newCr7PhotoPreviewWrap" class="hidden pt-1 flex items-center gap-3">
                   <img id="newCr7PhotoPreview" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Preview Foto" class="w-16 h-16 rounded-lg object-cover border border-blue-200">
                   <div class="flex-1 text-[11px]">
@@ -1423,7 +1432,7 @@
       var fiH = document.getElementById('techFinalInspHeading');
       var crH = document.getElementById('techCr7Heading');
       if (card) card.classList.toggle('hidden', !showHc);
-      if (fiH) fiH.textContent = (showHc ? 'C.' : 'B.') + ' Final Inspection Foreman (9 Item)';
+      if (fiH) fiH.textContent = (showHc ? 'C.' : 'B.') + ' Final Inspection Teknisi (9 Item)';
       if (crH) crH.textContent = (showHc ? 'D.' : 'C.') + ' Input Temuan CR7, Tanggal Urgensi & Foto Bukti';
     }
 
@@ -1485,7 +1494,7 @@
       }).join('');
 
       document.getElementById('finalInspectionEditorGrid').innerHTML = v.finalInspection.map(function(fi) {
-        return '<button type="button" onclick="toggleFinalInspectionItem(\'' + fi.id + '\')" class="px-2.5 py-2 rounded-xl border border-slate-200 hover:bg-blue-50/60 flex items-center justify-between gap-2 text-left"><span class="font-medium text-slate-700 truncate">' + escapeHtml(fi.label) + '</span>' + okBadgeHtml(fi.status) + '</button>';
+        return '<button type="button" onclick="toggleFinalInspectionItem(\'' + fi.id + '\')" class="px-2.5 py-2 rounded-xl border border-slate-200 hover:bg-blue-50/60 flex items-center justify-between gap-2 text-left"><span class="font-medium text-slate-700 truncate">' + escapeHtml(fi.label === 'Pelepasan Courtesy Item' ? 'Mengisi Buku Service' : fi.label) + '</span>' + okBadgeHtml(fi.status) + '</button>';
       }).join('');
 
       document.getElementById('editorCr7Count').textContent = v.cr7Items.length;
@@ -1524,7 +1533,7 @@
         var fiGrid = document.getElementById('finalInspectionEditorGrid');
         if (fiGrid) {
           fiGrid.innerHTML = v.finalInspection.map(function(fi) {
-            return '<button type="button" onclick="toggleFinalInspectionItem(\'' + fi.id + '\')" class="px-2.5 py-2 rounded-xl border border-slate-200 hover:bg-blue-50/60 flex items-center justify-between gap-2 text-left"><span class="font-medium text-slate-700 truncate">' + escapeHtml(fi.label) + '</span>' + okBadgeHtml(fi.status) + '</button>';
+            return '<button type="button" onclick="toggleFinalInspectionItem(\'' + fi.id + '\')" class="px-2.5 py-2 rounded-xl border border-slate-200 hover:bg-blue-50/60 flex items-center justify-between gap-2 text-left"><span class="font-medium text-slate-700 truncate">' + escapeHtml(fi.label === 'Pelepasan Courtesy Item' ? 'Mengisi Buku Service' : fi.label) + '</span>' + okBadgeHtml(fi.status) + '</button>';
           }).join('');
         }
       }
@@ -1660,7 +1669,7 @@
           { id: 'fi5', label: 'Kebersihan Kendaraan Bagian Dalam', status: 'OK' },
           { id: 'fi6', label: 'Kelengkapan Kendaraan (STNK, Tool Kit, dll)', status: 'OK' },
           { id: 'fi7', label: 'Posisi Kursi, Jam, Memori Radio', status: 'OK' },
-          { id: 'fi8', label: 'Pelepasan Courtesy Item', status: 'OK' },
+          { id: 'fi8', label: 'Mengisi Buku Service', status: 'OK' },
           { id: 'fi9', label: 'Kebersihan Kendaraan Bagian Luar', status: 'OK' }
         ],
         cr7Items: []
@@ -1976,7 +1985,7 @@
       var leftHtml = '', rightHtml = '';
       for (var k = 0; k < v.finalInspection.length; k++) {
         var fi = v.finalInspection[k];
-        var rowStr = '<tr><td class="py-1 text-slate-700">' + escapeHtml(fi.label) + '</td><td class="py-1 text-right ' + (fi.status === 'OK' ? 'text-blue-800 font-bold' : 'text-rose-600 font-bold') + '">' + escapeHtml(fi.status) + '</td></tr>';
+        var rowStr = '<tr><td class="py-1 text-slate-700">' + escapeHtml(fi.label === 'Pelepasan Courtesy Item' ? 'Mengisi Buku Service' : fi.label) + '</td><td class="py-1 text-right ' + (fi.status === 'OK' ? 'text-blue-800 font-bold' : 'text-rose-600 font-bold') + '">' + escapeHtml(fi.status) + '</td></tr>';
         if (k < 5) leftHtml += rowStr; else rightHtml += rowStr;
       }
       document.getElementById('repFinalInspLeft').innerHTML = leftHtml;
@@ -2368,7 +2377,7 @@
       };
       reader.readAsDataURL(inputEl.files[0]);
     }
-    function clearPendingCr7Photo() { pendingCr7PhotoDataUrl = ''; var inp = document.getElementById('cr7PhotoInput'); if (inp) inp.value = ''; document.getElementById('newCr7PhotoPreviewWrap').classList.add('hidden'); }
+    function clearPendingCr7Photo() { pendingCr7PhotoDataUrl = ''; var c = document.getElementById('cr7CameraInput'); if (c) c.value = ''; var g = document.getElementById('cr7GalleryInput'); if (g) g.value = ''; document.getElementById('newCr7PhotoPreviewWrap').classList.add('hidden'); }
 
     function openPhotoLightbox(cr7Id) {
       for (var i = 0; i < vehiclesData.length; i++) {
