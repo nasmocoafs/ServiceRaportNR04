@@ -1727,13 +1727,13 @@
                   ? '<div class="w-full py-2 px-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-xs text-center">✓ Sudah Terkirim ke SA</div>'
                   : '<button type="button" onclick="savePartmanFeedback(\'' + v.id + '\', \'' + cr.id + '\')" class="w-full py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-sm">✓ Simpan & Kirim ke SA</button>';
                 return '<div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 pt-2 border-t border-slate-100 items-end text-xs">' +
-                  '<div class="sm:col-span-3"><label class="block text-[10px] font-bold text-slate-600 mb-1">Nomor / Nama Part</label><input type="text" id="pmPartNo-' + cr.id + '"' + disAttr + ' value="' + escapeHtml(cr.partNumber || '') + '" placeholder="Misal: 04465-0K360" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-slate-900' + disCls + '"></div>' +
-                  '<div class="sm:col-span-1"><label class="block text-[10px] font-bold text-slate-600 mb-1">Qty</label><input type="number" min="1" step="1" id="pmQty-' + cr.id + '"' + disAttr + ' oninput="updatePartmanSubtotal(\'' + cr.id + '\')" value="' + pQty + '" class="w-full rounded-xl border border-slate-300 px-2 py-2 font-bold text-center text-slate-900' + disCls + '"></div>' +
-                  '<div class="sm:col-span-3"><label class="block text-[10px] font-bold text-slate-600 mb-1">Harga Satuan (Rp) <span id="pmSub-' + cr.id + '" class="text-blue-700 font-extrabold">• Tot: ' + formatRupiah(pTotal) + '</span></label><input type="number" min="0" step="5000" id="pmPrice-' + cr.id + '"' + disAttr + ' oninput="updatePartmanSubtotal(\'' + cr.id + '\')" value="' + pUnit + '" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 font-bold text-blue-900' + disCls + '"></div>' +
-                  '<div class="sm:col-span-2"><label class="block text-[10px] font-bold text-slate-600 mb-1">Ketersediaan Stok</label><select id="pmStock-' + cr.id + '"' + disAttr + ' class="w-full rounded-xl border border-slate-300 px-2.5 py-2 font-semibold text-slate-900' + disCls + '"><option value="Available" ' + (cr.availability === 'Available' ? 'selected' : '') + '>Available (Ready)</option><option value="Indent (3-5 Hari)" ' + (cr.availability === 'Indent (3-5 Hari)' ? 'selected' : '') + '>Indent (3-5 Hari)</option><option value="Order Khusus" ' + (cr.availability === 'Order Khusus' ? 'selected' : '') + '>Order Khusus</option></select></div>' +
+                  '<div class="sm:col-span-3"><label class="block text-[10px] font-bold text-slate-600 mb-1">Nomor / Nama Part</label><input type="text" id="pmPartNo-' + cr.id + '"' + disAttr + ' oninput="markPartmanDirty(\'' + cr.id + '\')" value="' + escapeHtml(cr.partNumber || '') + '" placeholder="Misal: 04465-0K360" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 text-slate-900' + disCls + '"></div>' +
+                  '<div class="sm:col-span-1"><label class="block text-[10px] font-bold text-slate-600 mb-1">Qty</label><input type="number" min="1" step="1" id="pmQty-' + cr.id + '"' + disAttr + ' oninput="markPartmanDirty(\'' + cr.id + '\');updatePartmanSubtotal(\'' + cr.id + '\')" value="' + pQty + '" class="w-full rounded-xl border border-slate-300 px-2 py-2 font-bold text-center text-slate-900' + disCls + '"></div>' +
+                  '<div class="sm:col-span-3"><label class="block text-[10px] font-bold text-slate-600 mb-1">Harga Satuan (Rp) <span id="pmSub-' + cr.id + '" class="text-blue-700 font-extrabold">• Tot: ' + formatRupiah(pTotal) + '</span></label><input type="number" min="0" step="5000" id="pmPrice-' + cr.id + '"' + disAttr + ' oninput="markPartmanDirty(\'' + cr.id + '\');updatePartmanSubtotal(\'' + cr.id + '\')" value="' + pUnit + '" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 font-bold text-blue-900' + disCls + '"></div>' +
+                  '<div class="sm:col-span-2"><label class="block text-[10px] font-bold text-slate-600 mb-1">Ketersediaan Stok</label><select id="pmStock-' + cr.id + '"' + disAttr + ' onchange="markPartmanDirty(\'' + cr.id + '\')" class="w-full rounded-xl border border-slate-300 px-2.5 py-2 font-semibold text-slate-900' + disCls + '"><option value="Available" ' + (cr.availability === 'Available' ? 'selected' : '') + '>Available (Ready)</option><option value="Indent (3-5 Hari)" ' + (cr.availability === 'Indent (3-5 Hari)' ? 'selected' : '') + '>Indent (3-5 Hari)</option><option value="Order Khusus" ' + (cr.availability === 'Order Khusus' ? 'selected' : '') + '>Order Khusus</option></select></div>' +
                   '<div class="sm:col-span-3">' + actionCol + '</div>' +
                 '</div>' +
-                '<div><input type="text" id="pmNote-' + cr.id + '"' + disAttr + ' value="' + escapeHtml(cr.partmanNote || '') + '" placeholder="Catatan Partman untuk SA..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] text-slate-700"></div>';
+                '<div><input type="text" id="pmNote-' + cr.id + '"' + disAttr + ' oninput="markPartmanDirty(\'' + cr.id + '\')" value="' + escapeHtml(cr.partmanNote || '') + '" placeholder="Catatan Partman untuk SA..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] text-slate-700"></div>';
               })() +
             '</div>';
         }
@@ -1782,6 +1782,7 @@
           break;
         }
       }
+      delete dirtyPartmanIds[cr7Id];
       saveState(); renderAll();
       sendCloudPayload({
         action: 'partman_update',
@@ -2579,7 +2580,20 @@
       }, silent);
     }
 
+    var dirtyPartmanIds = {};
+    function markPartmanDirty(cr7Id) { if (cr7Id) dirtyPartmanIds[cr7Id] = true; }
+
+    function isAnyModalOpen() {
+      var ids = ['comebackModal', 'saEditModal', 'waModal', 'photoLightboxModal'];
+      for (var i = 0; i < ids.length; i++) {
+        var m = document.getElementById(ids[i]);
+        if (m && !m.classList.contains('hidden')) return true;
+      }
+      return false;
+    }
+
     function isUserActivelyTyping() {
+      if (isAnyModalOpen()) return true;
       var el = document.activeElement;
       if (!el) return false;
       var tag = (el.tagName || '').toUpperCase();
@@ -2623,7 +2637,8 @@
           var nextJson = JSON.stringify(vehiclesData);
           saveState();
           // Never wipe out active form inputs in Tech role during background auto-poll
-          if ((prevJson !== nextJson || !isAutoPoll) && !(isAutoPoll && activeRole === 'tech')) {
+          var blockPartmanPoll = isAutoPoll && activeRole === 'partman' && Object.keys(dirtyPartmanIds).length > 0;
+          if ((prevJson !== nextJson || !isAutoPoll) && !(isAutoPoll && activeRole === 'tech') && !blockPartmanPoll) {
             renderAll();
           }
           var qLen = getOfflineQueue().length;
