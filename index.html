@@ -198,15 +198,22 @@
         </div>
       </div>
 
-      <!-- Unit Selector & Cloud Actions -->
-      <div class="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
-        <select id="unitSelect" onchange="selectVehicle(this.value)" aria-label="Pilih Unit Kendaraan" class="flex-1 min-w-0 sm:w-56 bg-blue-50/70 border border-blue-200 rounded-xl px-2.5 py-1.5 text-xs font-bold text-blue-950 focus:outline-none focus:ring-2 focus:ring-blue-600"></select>
-        <button type="button" onclick="pullFromSpreadsheet(false)" title="Muat Data Terbaru dari Spreadsheet" class="px-2.5 sm:px-3 py-1.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-bold shrink-0">
-          🔄
-        </button>
-        <button type="button" onclick="syncAllToSpreadsheet(false)" class="px-3 sm:px-3.5 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-sm shrink-0">
-          ☁ Simpan
-        </button>
+      <!-- Search by Nopol, Unit Selector & Cloud Actions -->
+      <div class="flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+        <div id="globalPlateSearchWrap" class="relative w-full sm:w-52">
+          <input type="text" id="globalPlateSearch" oninput="onGlobalPlateSearchInput()" onfocus="onGlobalPlateSearchInput()" onkeydown="onGlobalPlateSearchKeydown(event)" placeholder="🔍 Cari Nopol / History CR7..." aria-label="Cari Nopol atau History CR7" autocomplete="off" class="w-full rounded-xl border border-blue-200 bg-white pl-3 pr-7 py-1.5 text-xs font-semibold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600 uppercase">
+          <button type="button" id="globalPlateSearchClear" onclick="clearGlobalPlateSearch()" aria-label="Hapus pencarian" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 text-xs font-bold min-h-0 px-1">✕</button>
+          <div id="globalPlateSearchDropdown" class="hidden absolute left-0 right-0 sm:left-auto sm:right-0 sm:w-96 top-full mt-1.5 z-50 bg-white rounded-2xl shadow-2xl border border-blue-100 max-h-80 overflow-y-auto divide-y divide-slate-100"></div>
+        </div>
+        <div class="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto">
+          <select id="unitSelect" onchange="selectVehicle(this.value)" aria-label="Pilih Unit Kendaraan" class="flex-1 min-w-0 sm:w-48 bg-blue-50/70 border border-blue-200 rounded-xl px-2.5 py-1.5 text-xs font-bold text-blue-950 focus:outline-none focus:ring-2 focus:ring-blue-600"></select>
+          <button type="button" onclick="pullFromSpreadsheet(false)" title="Muat Data Terbaru dari Spreadsheet" class="px-2.5 sm:px-3 py-1.5 rounded-xl border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-800 text-xs font-bold shrink-0">
+            🔄
+          </button>
+          <button type="button" onclick="syncAllToSpreadsheet(false)" class="px-3 sm:px-3.5 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-sm shrink-0">
+            ☁ Simpan
+          </button>
+        </div>
       </div>
     </div>
 
@@ -801,6 +808,23 @@
 
   </main>
 
+
+
+  <!-- MODAL HISTORY CR7 PER NOPOL (HASIL SEARCH ATAS) -->
+  <div id="unitHistoryModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm no-print">
+    <div class="modal-anim bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-blue-100 space-y-4 max-h-[88vh] flex flex-col">
+      <div class="flex items-start justify-between gap-2 border-b border-blue-50 pb-3 shrink-0">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold uppercase">History CR7 Kendaraan</span>
+          <h3 id="histModalTitle" class="text-sm sm:text-base font-extrabold text-slate-900 mt-0.5">-</h3>
+          <p id="histModalSubtitle" class="text-xs text-slate-500">-</p>
+        </div>
+        <button type="button" onclick="closeUnitHistoryModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold text-xs min-h-0 shrink-0">✕</button>
+      </div>
+      <div id="histModalBody" class="space-y-3 overflow-y-auto flex-1 pr-1"></div>
+      <div id="histModalActions" class="flex flex-wrap items-center justify-end gap-2 pt-3 border-t border-slate-100 shrink-0"></div>
+    </div>
+  </div>
 
   <!-- MODAL KONFIRMASI UNIT BALIK (NO WO/PKB & NOMINAL INVOICE AKTUAL) -->
   <div id="comebackModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm no-print">
@@ -2584,7 +2608,7 @@
     function markPartmanDirty(cr7Id) { if (cr7Id) dirtyPartmanIds[cr7Id] = true; }
 
     function isAnyModalOpen() {
-      var ids = ['comebackModal', 'saEditModal', 'waModal', 'photoLightboxModal'];
+      var ids = ['comebackModal', 'saEditModal', 'waModal', 'photoLightboxModal', 'unitHistoryModal'];
       for (var i = 0; i < ids.length; i++) {
         var m = document.getElementById(ids[i]);
         if (m && !m.classList.contains('hidden')) return true;
@@ -2608,7 +2632,14 @@
         await flushOfflineQueue();
         var res = await fetch(gasWebAppUrl + '?action=read&t=' + Date.now());
         var json = await res.json();
-        if (json && Array.isArray(json.vehicles)) {
+        var cloudVehicles = (json && Array.isArray(json.vehicles)) ? json.vehicles : (json && Array.isArray(json.data) ? json.data : null);
+        if (json && json.status === 'error') {
+          if (badge) badge.textContent = '⚠ Error GAS';
+          if (!silent) showToast('Error dari Google Apps Script: ' + (json.message || 'Cek Code.gs'), 'warn');
+          return;
+        }
+        if (cloudVehicles) {
+          json.vehicles = cloudVehicles;
           var prevJson = JSON.stringify(vehiclesData);
           // Merge safely: keep any local vehicle that is currently dirty (being edited)
           var localById = {};
@@ -2646,8 +2677,9 @@
             badge.textContent = qLen > 0 ? ('⏳ Antre Sync (' + qLen + ')') : ('✓ Live Sheet (' + vehiclesData.length + ' PKB)');
           }
           if (!silent) showToast('Memuat ' + vehiclesData.length + ' PKB terbaru dari Spreadsheet!', 'success');
-        } else if (badge) {
-          badge.textContent = '✓ Live Sheet (0 PKB)';
+        } else {
+          if (badge) badge.textContent = '⚠ Perlu Deploy Ulang GAS';
+          if (!silent) showToast('GAS belum mengembalikan daftar PKB. Pastikan Code.gs sudah di-Deploy versi terbaru (New version).', 'warn');
         }
       } catch (e) {
         if (badge && !isAutoPoll) badge.textContent = '⚠ Offline / Cek GAS';
@@ -2663,6 +2695,195 @@
         }
       }, 20000); // Auto-refresh every 20 seconds across all open devices
     }
+
+
+    // =========================================================================
+    // GLOBAL SEARCH BY NOPOL & HISTORY CR7 MODAL
+    // =========================================================================
+    function normalizePlateKey(str) {
+      return String(str || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    }
+
+    function getGlobalSearchMatches(rawQuery) {
+      var q = String(rawQuery || '').trim().toLowerCase();
+      var qNorm = normalizePlateKey(rawQuery);
+      var list = getScopedVehicles();
+      if (!q) return [];
+      var out = [];
+      for (var i = 0; i < list.length; i++) {
+        var v = list[i];
+        var plateNorm = normalizePlateKey(v.plate);
+        var hay = (v.plate + ' ' + v.customer + ' ' + v.pkbCode + ' ' + v.vin + ' ' + v.model + ' ' + v.sa).toLowerCase();
+        var crMatch = (v.cr7Items || []).some(function(c) {
+          return ((c.finding || '') + ' ' + (c.component || '')).toLowerCase().indexOf(q) !== -1;
+        });
+        if ((qNorm && plateNorm.indexOf(qNorm) !== -1) || hay.indexOf(q) !== -1 || crMatch) {
+          out.push(v);
+        }
+      }
+      return out.slice(0, 15);
+    }
+
+    function onGlobalPlateSearchInput() {
+      var inp = document.getElementById('globalPlateSearch');
+      var clr = document.getElementById('globalPlateSearchClear');
+      var dd = document.getElementById('globalPlateSearchDropdown');
+      if (!inp || !dd) return;
+      var q = (inp.value || '').trim();
+      if (clr) clr.classList.toggle('hidden', !q);
+      if (!q) {
+        dd.classList.add('hidden');
+        dd.innerHTML = '';
+        return;
+      }
+      var matches = getGlobalSearchMatches(q);
+      if (matches.length === 0) {
+        dd.innerHTML = '<div class="p-4 text-center text-xs text-slate-400">Tidak ditemukan unit/history CR7 untuk "<strong>' + escapeHtml(q.toUpperCase()) + '</strong>".</div>';
+        dd.classList.remove('hidden');
+        return;
+      }
+      dd.innerHTML = matches.map(function(v) {
+        var items = v.cr7Items || [];
+        var crSummary = items.length > 0
+          ? items.slice(0, 2).map(function(c) { return c.finding; }).join(', ') + (items.length > 2 ? ' (+' + (items.length - 2) + ' lagi)' : '')
+          : 'Tidak ada temuan CR7';
+        var crBadge = items.length > 0
+          ? '<span class="px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 font-extrabold text-[10px] shrink-0">' + items.length + ' CR7</span>'
+          : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 font-semibold text-[10px] shrink-0">0 CR7</span>';
+        return '<button type="button" onclick="selectFromGlobalSearch(\'' + v.id + '\')" class="w-full text-left p-3 hover:bg-blue-50/70 transition flex flex-col gap-1">' +
+          '<div class="flex items-center justify-between gap-2">' +
+            '<div class="flex items-center gap-2 min-w-0">' +
+              '<span class="px-2 py-0.5 rounded-md bg-blue-900 text-white font-extrabold text-[11px] shrink-0">' + escapeHtml(v.plate || '-') + '</span>' +
+              '<span class="font-bold text-xs text-slate-900 truncate">' + escapeHtml(v.customer || 'Pelanggan') + '</span>' +
+            '</div>' +
+            crBadge +
+          '</div>' +
+          '<div class="text-[10px] text-slate-500 flex flex-wrap items-center gap-x-2">' +
+            '<span>' + escapeHtml(v.date || '-') + '</span><span>•</span>' +
+            '<span>' + escapeHtml(v.model || '-') + '</span><span>•</span>' +
+            '<span>PKB ' + escapeHtml(v.pkbCode || '-') + '</span>' +
+          '</div>' +
+          '<div class="text-[11px] text-blue-900 font-medium truncate">' + escapeHtml(crSummary) + '</div>' +
+        '</button>';
+      }).join('');
+      dd.classList.remove('hidden');
+    }
+
+    function onGlobalPlateSearchKeydown(evt) {
+      if (evt.key === 'Escape') {
+        var dd = document.getElementById('globalPlateSearchDropdown');
+        if (dd) dd.classList.add('hidden');
+      } else if (evt.key === 'Enter') {
+        evt.preventDefault();
+        var inp = document.getElementById('globalPlateSearch');
+        var matches = getGlobalSearchMatches(inp ? inp.value : '');
+        if (matches.length > 0) selectFromGlobalSearch(matches[0].id);
+      }
+    }
+
+    function clearGlobalPlateSearch() {
+      var inp = document.getElementById('globalPlateSearch');
+      var clr = document.getElementById('globalPlateSearchClear');
+      var dd = document.getElementById('globalPlateSearchDropdown');
+      if (inp) inp.value = '';
+      if (clr) clr.classList.add('hidden');
+      if (dd) { dd.classList.add('hidden'); dd.innerHTML = ''; }
+    }
+
+    function selectFromGlobalSearch(vehId) {
+      activeVehicleId = vehId;
+      clearGlobalPlateSearch();
+      renderAll();
+      openUnitHistoryModal(vehId);
+    }
+
+    function openUnitHistoryModal(vehId) {
+      var v = vehiclesData.find(function(x) { return x.id === vehId; });
+      if (!v) return;
+      var targetPlateNorm = normalizePlateKey(v.plate);
+      var scoped = getScopedVehicles();
+      var relatedPkbs = scoped.filter(function(x) {
+        if (x.id === v.id) return true;
+        return targetPlateNorm.length >= 4 && normalizePlateKey(x.plate) === targetPlateNorm;
+      });
+      var totalCr7All = 0;
+      relatedPkbs.forEach(function(p) { totalCr7All += (p.cr7Items || []).length; });
+
+      document.getElementById('histModalTitle').textContent = (v.plate || '-') + ' — ' + (v.customer || 'Pelanggan');
+      document.getElementById('histModalSubtitle').textContent = (v.model || '-') + ' • VIN: ' + (v.vin || '-') + ' • Ditemukan ' + relatedPkbs.length + ' PKB (' + totalCr7All + ' item CR7)';
+
+      var bodyHtml = relatedPkbs.map(function(p) {
+        var items = p.cr7Items || [];
+        var pTotal = 0;
+        var itemsHtml = items.map(function(cr, idx) {
+          var cost = getCr7ItemTotalCost(cr);
+          pTotal += cost;
+          var st = cr.mraStatus || 'Belum Dihubungi';
+          var stCls = st === 'Selesai / Unit Balik Bengkel'
+            ? 'bg-emerald-600 text-white'
+            : (st === 'Berhasil Booking Service' ? 'bg-amber-100 text-amber-800' : 'bg-blue-50 text-blue-800');
+          var thumb = cr.photoDataUrl ? '<img src="' + cr.photoDataUrl + '" alt="Foto" onclick="openPhotoLightbox(\'' + cr.id + '\')" class="w-11 h-11 rounded-lg object-cover border border-blue-200 cursor-pointer shrink-0">' : '';
+          var woInfo = cr.comebackWoPkb ? ' • WO/PKB Balik: <strong class="font-mono">' + escapeHtml(cr.comebackWoPkb) + '</strong> (Invoice: ' + formatRupiah(getItemActualRevenue(cr)) + ')' : '';
+          return '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-start gap-2.5 text-xs">' +
+            thumb +
+            '<div class="flex-1 min-w-0 space-y-1">' +
+              '<div class="flex flex-wrap items-center justify-between gap-1.5">' +
+                '<div class="font-bold text-slate-900">' + (idx + 1) + '. ' + escapeHtml(cr.finding) + ' → <span class="text-blue-700">' + escapeHtml(cr.component) + '</span></div>' +
+                '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ' + stCls + '">' + escapeHtml(st) + '</span>' +
+              '</div>' +
+              '<div class="text-[11px] text-slate-600 flex flex-wrap items-center gap-x-2 gap-y-0.5">' +
+                '<span>Urgensi: <strong>' + escapeHtml(cr.targetDate || '-') + '</strong></span>' +
+                '<span>• Stok: ' + escapeHtml(cr.availability || '-') + '</span>' +
+                '<span>• Est: <strong class="text-blue-900">' + formatRupiah(cost) + '</strong></span>' +
+                woInfo +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('') || '<div class="text-xs text-slate-400 italic py-2">Tidak ada temuan CR7 pada PKB ini.</div>';
+
+        return '<div class="rounded-2xl border border-blue-100 p-3.5 space-y-2.5 bg-white shadow-sm">' +
+          '<div class="flex flex-wrap items-center justify-between gap-2 border-b border-blue-50 pb-2 text-xs">' +
+            '<div><span class="font-extrabold text-blue-950">PKB ' + escapeHtml(p.pkbCode || '-') + '</span> <span class="text-slate-500">(' + escapeHtml(p.date || '-') + ' • ' + escapeHtml(p.serviceStage || '-') + ')</span></div>' +
+            '<div class="text-[11px] text-slate-600">Teknisi: <strong>' + escapeHtml(p.tech || '-') + '</strong> • SA: <strong>' + escapeHtml(p.sa || '-') + '</strong> • Total: <strong class="text-blue-900">' + formatRupiah(pTotal) + '</strong></div>' +
+          '</div>' +
+          '<div class="space-y-2">' + itemsHtml + '</div>' +
+        '</div>';
+      }).join('');
+
+      document.getElementById('histModalBody').innerHTML = bodyHtml;
+
+      var allowed = getAllowedMenusForUser();
+      var acts = '<button type="button" onclick="closeUnitHistoryModal()" class="px-3.5 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs font-bold">Tutup</button>';
+      if (allowed.indexOf('tech') !== -1) acts += '<button type="button" onclick="jumpFromHistoryModal(\'' + v.id + '\', \'tech\')" class="px-3.5 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-xs font-bold">🔧 Buka Form Teknisi</button>';
+      if (allowed.indexOf('sa') !== -1) acts += '<button type="button" onclick="jumpFromHistoryModal(\'' + v.id + '\', \'sa\')" class="px-3.5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-sm">📋 Buka E-Raport SA</button>';
+      if (allowed.indexOf('mra') !== -1) acts += '<button type="button" onclick="jumpFromHistoryModal(\'' + v.id + '\', \'mra\')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm">🔔 Follow-Up di MRA</button>';
+      document.getElementById('histModalActions').innerHTML = acts;
+
+      var m = document.getElementById('unitHistoryModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function closeUnitHistoryModal() {
+      var m = document.getElementById('unitHistoryModal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    }
+
+    function jumpFromHistoryModal(vehId, role) {
+      activeVehicleId = vehId;
+      closeUnitHistoryModal();
+      if (role === 'mra') {
+        var v = vehiclesData.find(function(x) { return x.id === vehId; });
+        var mraInp = document.getElementById('mraSearchInput');
+        if (mraInp && v) mraInp.value = v.plate || '';
+      }
+      switchRole(role);
+    }
+
+    document.addEventListener('click', function(e) {
+      var wrap = document.getElementById('globalPlateSearchWrap');
+      var dd = document.getElementById('globalPlateSearchDropdown');
+      if (wrap && dd && !wrap.contains(e.target)) dd.classList.add('hidden');
+    });
 
     function renderUnitSelector() {
       var sel = document.getElementById('unitSelect'); if (!sel) return;
