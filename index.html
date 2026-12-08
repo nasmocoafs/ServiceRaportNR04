@@ -423,7 +423,10 @@
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div class="space-y-5">
           <div class="bg-white rounded-2xl p-4 sm:p-5 border border-blue-100 shadow-sm space-y-3 text-xs">
-            <h3 class="font-extrabold text-sm text-blue-950 border-b border-blue-50 pb-2">A. Identitas Unit & Petugas</h3>
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-blue-50 pb-2">
+              <h3 class="font-extrabold text-sm text-blue-950">A. Identitas Unit & Petugas</h3>
+              <div id="techModeBanner" class="flex items-center gap-1.5"></div>
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label for="editPlate" class="block font-semibold text-slate-600 mb-1">No. Polisi</label>
@@ -1139,6 +1142,7 @@
 
       // Default landing tab per role
       var defaultMenu = currentUser.role === 'KABENG' ? 'dashboard' : (currentUser.role === 'TECH' ? 'tech' : (currentUser.role === 'PARTMAN' ? 'partman' : 'sa'));
+      if (currentUser.role === 'TECH') activeVehicleId = '__BLANK_DRAFT__';
       switchRole(defaultMenu);
     }
 
@@ -1157,15 +1161,26 @@
     }
 
     function getActiveVehicle() {
+      if (activeVehicleId === '__BLANK_DRAFT__') return null;
       var list = getScopedVehicles();
       for (var i = 0; i < list.length; i++) {
         if (list[i].id === activeVehicleId) return list[i];
       }
+      if (activeRole === 'tech') return null;
       if (list.length > 0) {
         activeVehicleId = list[0].id;
         return list[0];
       }
       return null;
+    }
+
+    function startCleanTechDraft() {
+      activeVehicleId = '__BLANK_DRAFT__';
+      clearPendingCr7Photo();
+      var fEl = document.getElementById('newCr7Finding'); if (fEl) fEl.value = '';
+      var cEl = document.getElementById('newCr7Component'); if (cEl) cEl.value = '';
+      renderAll();
+      showToast('Form dibersihkan — siap input unit baru (0 CR7).', 'info');
     }
 
     function switchRole(role) {
@@ -1199,7 +1214,8 @@
 
     function selectVehicle(id) {
       if (id === '__NEW__') {
-        createNewVehicleReport(false);
+        startCleanTechDraft();
+        if (activeRole !== 'tech' && getAllowedMenusForUser().indexOf('tech') !== -1) switchRole('tech');
         return;
       }
       activeVehicleId = id;
@@ -1481,7 +1497,14 @@
         document.getElementById('finalInspectionEditorGrid').innerHTML = '<div class="col-span-2 text-center py-4 text-slate-500">Mulai isi Identitas Unit di atas untuk mengaktifkan checklist.</div>';
         document.getElementById('editorCr7Count').textContent = '0';
         document.getElementById('editorCr7List').innerHTML = '<div class="text-center py-4 text-slate-400 bg-slate-50 rounded-xl border border-slate-200">Belum ada temuan CR7.</div>';
+        var bnr = document.getElementById('techModeBanner');
+        if (bnr) bnr.innerHTML = '<span class="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">🆕 Mode Input Unit Baru (Form Bersih)</span>';
         return;
+      }
+      var bnr2 = document.getElementById('techModeBanner');
+      if (bnr2) {
+        bnr2.innerHTML = '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">✏️ Edit PKB: ' + escapeHtml(v.plate || '-') + '</span>' +
+          '<button type="button" onclick="startCleanTechDraft()" class="px-2 py-0.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-[10px] font-bold min-h-0">Form Baru</button>';
       }
 
       var hc = v.healthCheck;
@@ -1600,7 +1623,7 @@
         }, true).then(function(ok) {
           if (ok) dirtyVehicleIds[vehId] = false;
         });
-      }, 2500);
+      }, 4000);
     }
 
     function toggleHealthCheckKey(key) { var v = getActiveVehicle(); if (!v) return; v.healthCheck[key] = v.healthCheck[key] === 'OK' ? 'Not OK' : 'OK'; dirtyVehicleIds[v.id] = true; saveState(); renderAll(); scheduleDebouncedAutoSave(v.id); }
@@ -1635,22 +1658,29 @@
       showToast(needsPart ? 'Temuan CR7 tersimpan & dikirim ke Partman!' : 'Temuan CR7 tersimpan untuk SA!', 'success');
     }
 
-    function finishTechInspection() {
-      var v = getActiveVehicle(); if (!v) return;
+    async function finishTechInspection() {
+      var v = getActiveVehicle();
+      if (!v) { showToast('Mohon isi identitas unit (No. Polisi & No. PKB) terlebih dahulu.', 'warn'); return; }
+      if (!v.plate || v.plate.trim().length < 3) { showToast('Mohon lengkapi No. Polisi kendaraan terlebih dahulu!', 'warn'); return; }
       var nowStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
       v.techDone = true; v.timeQi = nowStr;
       dirtyVehicleIds[v.id] = false;
-      saveState(); renderAll(); syncAllToSpreadsheet(false);
+      saveState();
+      var syncedOk = await syncAllToSpreadsheet(false);
       var hasPendingPart = v.cr7Items.some(function(c) { return c.needsPart && c.partmanStatus !== 'DONE'; });
       var allowed = getAllowedMenusForUser();
+      if (currentUser && currentUser.role === 'TECH') {
+        activeVehicleId = '__BLANK_DRAFT__';
+      }
+      renderAll();
+      if (!syncedOk) {
+        showToast('Data tersimpan di HP & masuk antrean kirim (sinyal lambat). Akan terkirim otomatis saat sinyal stabil.', 'warn');
+      }
       if (hasPendingPart && allowed.indexOf('partman') !== -1) {
-        showToast('Inspeksi selesai! Lanjut ke antrean Partman...', 'success');
         setTimeout(function() { switchRole('partman'); }, 450);
       } else if (allowed.indexOf('sa') !== -1) {
-        showToast('Inspeksi selesai! Lanjut ke Service Advisor & E-Raport...', 'success');
         setTimeout(function() { switchRole('sa'); }, 450);
       } else {
-        showToast('Inspeksi selesai & terkirim ke Partman/SA! Membuka Dashboard Funneling...', 'success');
         setTimeout(function() { switchRole('dashboard'); }, 450);
       }
     }
@@ -1665,15 +1695,16 @@
       var dTag = new Date().toISOString().slice(2, 10).replace(/-/g, '');
       var uTag = (currentUser && currentUser.code) ? currentUser.code.replace(/[^A-Z0-9]/gi, '').slice(0, 4) : 'USR';
       var rand4 = String(Math.floor(1000 + Math.random() * 9000));
+      var uniq = Date.now().toString(36).slice(-4).toUpperCase() + rand4.slice(-2);
       var code = dTag + '-' + rand4;
-      var newId = 'PKB-' + dTag + '-' + uTag + '-' + rand4;
+      var newId = 'PKB-' + dTag + '-' + uTag + '-' + uniq;
       var defaultTech = (currentUser && currentUser.role === 'TECH' && TECH_LIST.some(function(t){ return t.code === currentUser.code; })) ? currentUser.label : 'ADR - ANDRI SETYAWAN';
       var defaultQi = (currentUser && currentUser.role === 'TECH' && FOREMAN_LIST.some(function(f){ return f.code === currentUser.code; })) ? currentUser.label : 'JHD - JAHIDIN';
       var today = new Date().toISOString().slice(0, 10);
       var nowStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) + ', ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 
       vehiclesData.unshift({
-        id: newId, pkbCode: code, vin: '', date: today, plate: 'R-', customer: '', phone: '08',
+        id: newId, pkbCode: code, vin: '', date: today, plate: '', customer: '', phone: '',
         model: 'Toyota Avanza', serviceStage: 'Servis Berkala',
         sa: SA_LIST[0].code + ' - ' + SA_LIST[0].name, tech: defaultTech, qi: defaultQi,
         timeTech: nowStr, timeQi: 'Menunggu Foreman', timeSa: 'Menunggu SA',
@@ -2390,10 +2421,10 @@
       reader.onload = function(evt) {
         var img = new Image();
         img.onload = function() {
-          var canvas = document.createElement('canvas'); var maxW = 480, w = img.width, h = img.height;
+          var canvas = document.createElement('canvas'); var maxW = 400, w = img.width, h = img.height;
           if (w > maxW) { h = Math.round((h * maxW) / w); w = maxW; }
           canvas.width = w; canvas.height = h; canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-          pendingCr7PhotoDataUrl = canvas.toDataURL('image/jpeg', 0.58);
+          pendingCr7PhotoDataUrl = canvas.toDataURL('image/jpeg', 0.48);
           document.getElementById('newCr7PhotoPreview').src = pendingCr7PhotoDataUrl;
           document.getElementById('newCr7PhotoPreviewWrap').classList.remove('hidden');
           showToast('Foto bukti CR7 dikompresi!', 'success');
@@ -2546,24 +2577,54 @@
       try { localStorage.setItem(PENDING_QUEUE_KEY, JSON.stringify(q)); } catch (e) {}
     }
 
+    function enqueueDeduplicatedPayload(payload) {
+      var q = getOfflineQueue();
+      var key = (payload.action || '') + '::' + ((payload.vehicle && payload.vehicle.id) || payload.vehId || '') + '::' + (payload.cr7Id || '');
+      var filtered = q.filter(function(item) {
+        var k = (item.action || '') + '::' + ((item.vehicle && item.vehicle.id) || item.vehId || '') + '::' + (item.cr7Id || '');
+        return k !== key;
+      });
+      filtered.push(payload);
+      saveOfflineQueue(filtered);
+      return filtered.length;
+    }
+
+    async function postVerifiedToGas(payload) {
+      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function() { ctrl.abort(); }, 22000) : null;
+      try {
+        var res = await fetch(gasWebAppUrl, {
+          method: 'POST',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (timer) clearTimeout(timer);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        var txt = await res.text();
+        var json = JSON.parse(txt);
+        if (json && json.status === 'ok') return true;
+        throw new Error((json && json.message) || 'GAS error');
+      } catch (err) {
+        if (timer) clearTimeout(timer);
+        throw err;
+      }
+    }
+
     async function sendCloudPayload(payload, silent) {
       var badge = document.getElementById('sheetSyncBadge');
+      if (badge && !silent) badge.textContent = '⏳ Menyimpan ke Cloud...';
       try {
-        await fetch(gasWebAppUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-        if (badge) badge.textContent = '✓ Live Sheet (' + vehiclesData.length + ' PKB)';
-        if (!silent) showToast('Tersimpan aman ke Cloud Spreadsheet!', 'success');
+        await postVerifiedToGas(payload);
+        var qLen = getOfflineQueue().length;
+        if (badge) badge.textContent = qLen > 0 ? ('⏳ Antre Sync (' + qLen + ')') : ('✓ Live Sheet (' + vehiclesData.length + ' PKB)');
+        if (!silent) showToast('Terkonfirmasi tersimpan di Cloud Spreadsheet!', 'success');
         return true;
       } catch (e) {
-        var q = getOfflineQueue();
-        q.push(payload);
-        saveOfflineQueue(q);
-        if (badge) badge.textContent = '⏳ Antre Sync (' + q.length + ')';
-        if (!silent) showToast('Sinyal lemah — masuk antrean auto-sync (' + q.length + ').', 'warn');
+        var qCount = enqueueDeduplicatedPayload(payload);
+        if (badge) badge.textContent = '⚠ Antre Sync (' + qCount + ')';
+        if (!silent) showToast('Sinyal lambat/gagal — masuk antrean auto-sync (' + qCount + ').', 'warn');
         return false;
       }
     }
@@ -2574,12 +2635,7 @@
       var remaining = [];
       for (var i = 0; i < q.length; i++) {
         try {
-          await fetch(gasWebAppUrl, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(q[i])
-          });
+          await postVerifiedToGas(q[i]);
         } catch (e) {
           remaining.push(q[i]);
         }
@@ -2594,10 +2650,10 @@
       var v = getActiveVehicle();
       if (!v) {
         if (!silent) showToast('Tidak ada PKB aktif untuk disimpan.', 'info');
-        return;
+        return true;
       }
       dirtyVehicleIds[v.id] = false;
-      await sendCloudPayload({
+      return await sendCloudPayload({
         action: 'upsert_vehicle',
         preserveRoleFields: (currentUser && currentUser.role === 'TECH'),
         vehicle: v
@@ -2902,7 +2958,8 @@
         return '<option value="' + escapeHtml(v.id) + '" ' + (v.id === activeVehicleId ? 'selected' : '') + '>' + escapeHtml(v.plate) + ' — ' + escapeHtml(v.customer || 'Baru') + '</option>';
       }).join('');
       sel.innerHTML = opts;
-      if (activeVehicleId) sel.value = activeVehicleId;
+      if (activeVehicleId === '__BLANK_DRAFT__' && canAddNew) sel.value = '__NEW__';
+      else if (activeVehicleId) sel.value = activeVehicleId;
     }
 
     function renderAll() {
