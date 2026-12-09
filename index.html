@@ -560,7 +560,8 @@
             </div>
             <div class="space-y-2 pt-2">
               <span class="font-bold text-slate-800 block">Temuan CR7 Tercatat pada PKB Ini (<span id="editorCr7Count">0</span>):</span>
-              <div id="editorCr7List" class="space-y-2"></div>
+              <input type="file" id="existingCr7PhotoInput" accept="image/*" onchange="handleExistingCr7PhotoSelect(this)" class="hidden">
+            <div id="editorCr7List" class="space-y-2"></div>
             </div>
           </div>
         </div>
@@ -1550,7 +1551,7 @@
           ? (cr.partmanStatus === 'DONE' ? '<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">✓ Partman Selesai (' + formatRupiah(cr.costPart) + ')</span>' : '<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">⏳ Cek Partman</span>')
           : '<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-semibold">Jasa/Sublet</span>';
         var thumb = cr.photoDataUrl ? '<img src="' + cr.photoDataUrl + '" alt="Foto" onclick="openPhotoLightbox(\'' + cr.id + '\')" class="w-12 h-12 rounded-lg object-cover border border-blue-200 cursor-pointer shrink-0">' : '<div class="w-12 h-12 rounded-lg bg-slate-100 border border-slate-200 flex items-center justify-center text-[10px] text-slate-400 shrink-0">-</div>';
-        return '<div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2"><div class="flex items-center gap-2.5 min-w-0">' + thumb + '<div class="min-w-0 space-y-0.5"><div class="font-bold text-slate-900 truncate">' + escapeHtml(cr.finding) + ' → ' + escapeHtml(cr.component) + '</div><div class="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500"><span>Urgensi: ' + escapeHtml(cr.targetDate) + '</span>' + pmTag + '</div></div></div><button type="button" onclick="deleteCr7Item(\'' + cr.id + '\')" class="px-2 py-1 rounded text-rose-600 hover:bg-rose-50 font-semibold text-[11px] shrink-0">Hapus</button></div>';
+        return '<div class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-2"><div class="flex items-center gap-2.5 min-w-0">' + thumb + '<div class="min-w-0 space-y-0.5"><div class="font-bold text-slate-900 truncate">' + escapeHtml(cr.finding) + ' → ' + escapeHtml(cr.component) + '</div><div class="flex flex-wrap items-center gap-1.5 text-[10px] text-slate-500"><span>Urgensi: ' + escapeHtml(cr.targetDate) + '</span>' + pmTag + '</div></div></div><div class="flex items-center gap-1 shrink-0"><button type="button" onclick="triggerExistingCr7Photo(\'' + cr.id + '\')" class="px-2 py-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-semibold text-[11px] min-h-0">' + (cr.photoDataUrl ? '📷 Ganti' : '📷 +Foto') + '</button><button type="button" onclick="deleteCr7Item(\'' + cr.id + '\')" class="px-2 py-1 rounded text-rose-600 hover:bg-rose-50 font-semibold text-[11px] min-h-0">Hapus</button></div></div>';
       }).join('') || '<div class="text-center py-4 text-slate-400 bg-slate-50 rounded-xl border border-slate-200">Belum ada temuan CR7.</div>';
     }
 
@@ -2427,20 +2428,12 @@
       }
     }
 
-    function handleCr7PhotoSelect(inputEl) {
-      if (!inputEl.files || !inputEl.files[0]) return;
-      setPhotoCompressingUi(true);
+    function compressImageFileSafe(file, onSuccess, onFail) {
       var reader = new FileReader();
-      reader.onerror = function() {
-        setPhotoCompressingUi(false);
-        showToast('Gagal membaca file foto. Coba ambil ulang.', 'warn');
-      };
+      reader.onerror = function() { if (onFail) onFail('Gagal membaca file foto. Coba ambil ulang.'); };
       reader.onload = function(evt) {
         var img = new Image();
-        img.onerror = function() {
-          setPhotoCompressingUi(false);
-          showToast('Format foto tidak didukung. Gunakan foto JPG/PNG dari kamera atau galeri.', 'warn');
-        };
+        img.onerror = function() { if (onFail) onFail('Format foto tidak didukung. Gunakan foto JPG/PNG dari kamera atau galeri.'); };
         img.onload = function() {
           try {
             var maxDim = 420;
@@ -2454,7 +2447,6 @@
             var ctx = canvas.getContext('2d');
             var dataUrl = '';
             var qualities = [0.55, 0.45, 0.35, 0.25];
-            // Adaptive loop: guaranteed <= 42,000 chars so Google Sheets NEVER drops the photo!
             for (var attempt = 0; attempt < 3; attempt++) {
               canvas.width = w; canvas.height = h;
               ctx.fillStyle = '#ffffff';
@@ -2468,20 +2460,62 @@
               w = Math.max(160, Math.round(w * 0.75));
               h = Math.max(160, Math.round(h * 0.75));
             }
-            pendingCr7PhotoDataUrl = dataUrl;
-            document.getElementById('newCr7PhotoPreview').src = pendingCr7PhotoDataUrl;
-            document.getElementById('newCr7PhotoPreviewWrap').classList.remove('hidden');
-            var kb = Math.round((dataUrl.length * 0.75) / 1024);
-            showToast('Foto bukti siap (' + kb + ' KB) — aman tersimpan di Sheet!', 'success');
+            onSuccess(dataUrl);
           } catch (err) {
-            showToast('Gagal memproses foto. Coba ambil ulang.', 'warn');
-          } finally {
-            setPhotoCompressingUi(false);
+            if (onFail) onFail('Gagal memproses foto. Coba ambil ulang.');
           }
         };
         img.src = evt.target.result;
       };
-      reader.readAsDataURL(inputEl.files[0]);
+      reader.readAsDataURL(file);
+    }
+
+    function handleCr7PhotoSelect(inputEl) {
+      if (!inputEl.files || !inputEl.files[0]) return;
+      setPhotoCompressingUi(true);
+      compressImageFileSafe(inputEl.files[0], function(dataUrl) {
+        pendingCr7PhotoDataUrl = dataUrl;
+        document.getElementById('newCr7PhotoPreview').src = pendingCr7PhotoDataUrl;
+        document.getElementById('newCr7PhotoPreviewWrap').classList.remove('hidden');
+        var kb = Math.round((dataUrl.length * 0.75) / 1024);
+        showToast('Foto bukti siap (' + kb + ' KB) — aman tersimpan di Sheet!', 'success');
+        setPhotoCompressingUi(false);
+      }, function(errMsg) {
+        showToast(errMsg, 'warn');
+        setPhotoCompressingUi(false);
+      });
+    }
+
+    var targetExistingCr7PhotoId = '';
+    function triggerExistingCr7Photo(cr7Id) {
+      targetExistingCr7PhotoId = cr7Id;
+      var inp = document.getElementById('existingCr7PhotoInput');
+      if (inp) { inp.value = ''; inp.click(); }
+    }
+
+    function handleExistingCr7PhotoSelect(inputEl) {
+      if (!inputEl.files || !inputEl.files[0] || !targetExistingCr7PhotoId) return;
+      var v = getActiveVehicle();
+      if (!v) return;
+      var crId = targetExistingCr7PhotoId;
+      showToast('⏳ Memproses & menyimpan foto ke Sheet...', 'info');
+      compressImageFileSafe(inputEl.files[0], function(dataUrl) {
+        for (var i = 0; i < v.cr7Items.length; i++) {
+          if (v.cr7Items[i].id === crId) {
+            v.cr7Items[i].photoDataUrl = dataUrl;
+            break;
+          }
+        }
+        saveState();
+        renderAll();
+        syncAllToSpreadsheet(false);
+        targetExistingCr7PhotoId = '';
+        inputEl.value = '';
+      }, function(errMsg) {
+        showToast(errMsg, 'warn');
+        targetExistingCr7PhotoId = '';
+        inputEl.value = '';
+      });
     }
     function clearPendingCr7Photo() { pendingCr7PhotoDataUrl = ''; var c = document.getElementById('cr7CameraInput'); if (c) c.value = ''; var g = document.getElementById('cr7GalleryInput'); if (g) g.value = ''; document.getElementById('newCr7PhotoPreviewWrap').classList.add('hidden'); }
 
